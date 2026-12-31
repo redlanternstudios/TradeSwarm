@@ -368,7 +368,7 @@ async function persistProofBundle(
     credit_received: proofBundle.decision.recommendedAmount || 0,
     max_risk: proofBundle.decision.recommendedAmount || 0,
     engine_score_at_entry: proofBundle.decision.trustScore,
-    regime_at_entry: String((proofBundle.regime as Record<string, unknown>)?.trend ?? "unknown"),
+    regime_at_entry: String(proofBundle.regime?.trend ?? "unknown"),
     proof_snapshot: proofBundle,
     outcome: "open",
     notes: proofBundle.decision.bullets.why,
