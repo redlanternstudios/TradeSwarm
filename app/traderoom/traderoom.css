@@ -29,3 +29,12 @@
 .tr-state.blocked{background:var(--tr-danger)}
 
 @media(min-width:1101px){.tr-stage-top>.tr-stage-top div:first-child{display:none}.tr-stage-top .tr-eyebrow{opacity:.85}}
+
+/* Integrated physical signage carries room names; DOM targets remain accessible. */
+@media(min-width:1101px){.tr-brand img{width:130px;height:70px}.tr-brand{min-width:280px}.tr-brand strong{font-size:20px}.tr-stage-top .tr-eyebrow{display:none}.tr-marker.tr-desk{background:transparent;color:transparent;border-color:transparent;box-shadow:none;min-width:88px;min-height:28px}.tr-marker.tr-desk:hover,.tr-marker.tr-desk:focus-visible{background:var(--tr-surface);color:var(--tr-accent);border-color:var(--tr-accent)}.tr-marker.tr-agent{font-size:10px!important;border-color:#496455;background:#10271de6}.tr-world canvas{filter:none}}
+
+.tr-accessible{display:block}.tr-accessible summary{cursor:pointer;color:var(--tr-secondary);font-size:12px;min-height:28px;line-height:28px}.tr-accessible summary:focus-visible{outline:2px solid var(--tr-accent)}.tr-list-controls{display:flex;gap:8px;padding:5px 0}.tr-inspector .tr-questions{padding:10px 0;border:0;border-top:1px solid var(--tr-border);border-radius:0}.tr-inspector .tr-questions>div{flex-direction:column;gap:5px}.tr-inspector .tr-questions button{width:100%}
+@media(min-width:1101px){.tr-floor-main{position:relative;padding:4px;gap:0}.tr-floor-main .tr-brief{position:absolute;top:8px;left:10px;right:10px;z-index:6;pointer-events:none}.tr-floor-main .tr-modes{pointer-events:auto}.tr-floor-main .tr-stage{min-height:calc(100dvh - 170px)}.tr-floor-main .tr-world{min-height:calc(100dvh - 230px)}.tr-floor-main .tr-stage-top{top:52px}.tr-floor-main .tr-stage-foot{padding:4px 8px}.tr-floor-main .tr-accessible{padding:2px 8px}.tr-inspector .tr-questions button{min-height:40px}.tr-inspector{gap:11px;padding:14px}.tr-inspector .tr-section{padding-top:10px}}
+@media(max-width:760px){.tr-list-controls{flex-direction:column}.tr-accessible summary{min-height:44px;line-height:44px}}
+
+.tr-portrait{width:84px;height:84px;flex:0 0 84px;object-fit:cover;border:1px solid var(--tr-accent);border-radius:8px}.tr-marker.tr-agent.selected{background:var(--tr-accent);color:var(--tr-bg);border-color:var(--tr-accent)}
