@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; form-action 'none'">
+<title>TradeRoom — Original virtual floor concept</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1018;--panel:#111b27;--panel2:#0e1823;--line:#283848;--ink:#edf4f9;--muted:#97a9bb;--dim:#6c8193;--gold:#e4b970;--mint:#65dabb;--blue:#79bfff;--red:#f9b17d;--radius:18px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 38% -10%,#223246 0%,#0b1018 54%);color:var(--ink);min-height:100vh;line-height:1.45}button,input{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible,a:focus-visible,.seat:focus-visible{outline:2px solid var(--gold);outline-offset:4px}button:disabled{opacity:.4;cursor:not-allowed}a{color:inherit}.shell{max-width:1600px;margin:0 auto;padding:24px 36px 30px}.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:0 0 18px;gap:14px}.brand{display:flex;align-items:center;gap:13px}.brandmark{width:46px;height:46px;border:1px solid #8f7447;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#3e3524,#121b28)}.brandmark svg{width:29px;height:29px}.brand-title{font-size:20px;font-weight:770;letter-spacing:-.6px}.brand-title em{font-style:normal;color:var(--gold)}.subbrand{color:var(--muted);font-size:10px;letter-spacing:1.8px;text-transform:uppercase;margin-top:1px}.top-right{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:11px;letter-spacing:.6px;color:#c6d2df;white-space:nowrap}.pill.demo{border-color:#7b6341;color:var(--gold);background:#251f17;font-weight:750}.dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--gold)}.intro{display:flex;justify-content:space-between;align-items:end;margin:23px 0 17px;gap:18px}.eyebrow{font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:var(--gold);font-weight:700}.intro h1{font-size:clamp(25px,3.2vw,43px);letter-spacing:-1.7px;line-height:1.08;margin:5px 0 6px}.intro p{margin:0;color:var(--muted);font-size:13px;max-width:660px}.no-data{color:#d2b98f;font-size:12px;text-align:right;white-space:nowrap}.no-data strong{color:var(--ink);display:block;font-size:16px}.room-grid{display:grid;grid-template-columns:minmax(0,1fr) 335px;gap:14px}.card{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(160deg,#121f2d,#0d1721);overflow:hidden}.floor-card{position:relative;background:radial-gradient(ellipse at center,#1b3140,#0c1623 72%);min-height:480px}.card-head{padding:16px 18px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}.card-head h2{margin:0;font-size:13px;letter-spacing:.4px}.mobile-picker{display:none}.card-head span{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}.stage{position:relative;aspect-ratio:1000/620;width:100%;min-height:350px;max-height:475px}.stage svg{width:100%;height:100%;display:block;overflow:visible}.floor-outline{filter:drop-shadow(0 16px 18px #02070e)}.seat{cursor:pointer;transition:filter .17s}.seat:hover .nameplate,.seat.is-selected .nameplate{stroke:var(--agent);stroke-width:1.7;fill:#142838}.seat.is-selected .desk-top{stroke:var(--agent);stroke-width:2}.seat.is-selected .seat-hit{stroke:var(--agent);stroke-opacity:.5;stroke-width:1.2;stroke-dasharray:4 3}.seat .signal-ring{opacity:.25}.seat.has-event .agent-light{fill:var(--agent)}.seat.is-active .signal-ring{opacity:1;fill:var(--agent)}.seat.is-active .desk-top{stroke:var(--agent);stroke-width:2}.seat.is-active[data-state=blocked] .agent-light{fill:#ffb77e}.seat.is-active[data-state=blocked] .signal-ring{stroke:#ffb77e;fill:#ffb77e}.seat.is-active[data-state=idle] .agent-light{fill:#9aa9b8}.playing .seat.is-active .signal-ring{animation:signal 1.8s infinite}@keyframes signal{50%{opacity:.25}}.legend{display:flex;align-items:center;gap:14px;padding:0 18px 15px;color:var(--muted);font-size:11px;flex-wrap:wrap}.legend span{display:inline-flex;align-items:center;gap:6px}.legend .dot{width:6px;height:6px}.legend .dot.idle{background:#7a91a7}.legend .dot.current{background:var(--mint)}.legend .dot.blocked{background:var(--red)}.legend .right{margin-left:auto;color:#bb9a66}.detail{padding:18px;display:flex;flex-direction:column;min-width:0}.detail-top{display:flex;justify-content:space-between;align-items:center}.small{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700}.state-pill{font-size:10px;letter-spacing:.5px;text-transform:uppercase;font-weight:700;border-radius:100px;background:#142a2d;color:#96e1ca;padding:6px 9px;display:inline-flex;align-items:center;gap:6px}.state-pill[data-state=blocked]{color:#ffc292;background:#35271d}.state-pill[data-state=waiting],.state-pill[data-state=idle]{color:#cbd7df;background:#293544}.agent-head{display:flex;align-items:center;gap:14px;margin:16px 0}.avatar{width:55px;height:55px;border:1px solid #618394;border-radius:14px;background:#243c4a;display:grid;place-items:center;color:var(--mint);font-size:19px;font-weight:800;letter-spacing:.3px;flex:none}.agent-name{font-size:25px;letter-spacing:-.7px;font-weight:800;margin:0}.agent-role{color:var(--muted);font-size:12px;margin:0}.divider{height:1px;background:var(--line);margin:3px 0 17px}.detail h3{font-size:20px;line-height:1.22;margin:7px 0 8px;letter-spacing:-.4px}.detail-copy{font-size:13px;color:#b6c6d4;line-height:1.6;margin:0 0 13px}.receipt{border:1px solid #304252;background:#0d1823;padding:13px;border-radius:12px;margin-top:auto}.receipt-top{display:flex;justify-content:space-between;align-items:center;gap:6px}.receipt-id{color:var(--gold);font-size:11px;font-weight:730;font-family:ui-monospace,monospace}.receipt dl{margin:10px 0 0;display:grid;gap:9px}.receipt dt{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}.receipt dd{margin:2px 0 0;font-size:12px;color:#e0e9ef;line-height:1.4}.receipt-footer{font-size:10px;color:#a5b6c5;margin:9px 0 0}.replay-grid{display:grid;grid-template-columns:minmax(0,1fr) 335px;gap:14px;margin-top:14px}.replay{padding:16px 18px}.replay-header{display:flex;align-items:center;justify-content:space-between;gap:12px}.replay-header h2{font-size:14px;margin:0}.replay-header p{font-size:11px;color:var(--muted);margin:2px 0 0}.replay-tick{color:var(--gold);font:700 12px ui-monospace,monospace}.controls{display:flex;gap:8px;align-items:center;margin-top:12px}.btn{border:1px solid #33475a;background:#132333;border-radius:8px;height:36px;min-width:37px;padding:0 11px;display:grid;place-items:center}.btn:hover{border-color:var(--gold)}.btn.primary{background:var(--gold);border-color:var(--gold);color:#17202a;font-size:12px;font-weight:800;min-width:80px}.slider{flex:1;min-width:50px;accent-color:var(--gold)}.timeline{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:11px}.timeline button{height:7px;background:#263646;border:0;border-radius:3px;padding:0}.timeline button.reached{background:#7d6650}.timeline button[aria-current=true]{background:var(--gold)}.feed{padding:15px 17px}.feed h2{font-size:13px;margin:0 0 9px}.feed-list{margin:0;padding:0;list-style:none;display:grid;gap:6px}.feed-list button{width:100%;text-align:left;border:0;background:none;padding:5px 1px;color:#b6c6d4;display:grid;grid-template-columns:49px 1fr;gap:8px;font-size:11px;line-height:1.3}.feed-list button:hover{color:var(--gold)}.feed-list time{font-family:ui-monospace,monospace;color:#91a5b8}.feed-list strong{color:#dce8ed}.feed-list li[aria-current=true] strong{color:var(--gold)}.roster-section{display:flex;align-items:center;gap:11px;margin-top:15px}.roster-section h2{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:0;flex:none}.roster-buttons{display:flex;flex-wrap:wrap;gap:5px}.roster-buttons button{border:1px solid #26384b;color:#abbdca;background:#101b27;font-size:9px;font-weight:700;letter-spacing:.4px;border-radius:7px;padding:6px 8px;display:inline-flex;align-items:center;gap:5px}.roster-buttons button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#30281e}.roster-buttons button .dot{width:5px;height:5px;background:var(--agent)}.foot{border-top:1px solid var(--line);margin-top:20px;padding-top:10px;display:flex;justify-content:space-between;color:var(--dim);font-size:10px;gap:10px}.foot code{font-size:10px;color:#9f9bb0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:1100px){.shell{padding:18px 22px}.room-grid,.replay-grid{grid-template-columns:minmax(0,1fr) 300px}.floor-card{min-height:0}.stage{min-height:300px}.detail{padding:15px}.intro h1{font-size:34px}}
+@media(max-width:760px){.shell{padding:15px 12px}.top{align-items:flex-start}.top-right{justify-content:end;max-width:150px}.pill{font-size:8px;padding:5px 6px;letter-spacing:.1px;gap:4px}.brandmark{width:36px;height:36px}.brandmark svg{width:24px;height:24px}.brand-title{font-size:18px}.subbrand{font-size:8px;letter-spacing:1px}.intro{align-items:start;display:block;margin:17px 0 12px}.intro h1{font-size:29px;letter-spacing:-1.2px}.intro p{font-size:12px}.no-data{text-align:left;margin-top:9px;display:flex;gap:8px;align-items:center;font-size:10px}.no-data strong{font-size:11px}.room-grid,.replay-grid{grid-template-columns:1fr;gap:10px}.stage{min-height:0;aspect-ratio:1000/620}.mobile-picker{display:flex;align-items:center;gap:8px;margin:8px 12px 0;color:var(--muted);font-size:11px}.mobile-picker select{flex:1;min-height:36px;border:1px solid #354c60;background:#102332;color:var(--ink);border-radius:7px;padding:5px 8px}.card-head{padding:12px 12px 0}.card-head span{font-size:8px}.legend{font-size:9px;padding:0 12px 12px;gap:8px}.legend .right{margin-left:0}.detail{padding:14px;min-height:auto}.agent-head{margin:10px 0}.detail h3{font-size:18px}.detail-copy{font-size:12px}.receipt dl{grid-template-columns:1fr 1fr}.replay-grid{margin-top:10px}.replay{padding:13px}.feed{padding:13px}.roster-section{display:block;margin-top:12px}.roster-section h2{margin-bottom:7px}.roster-buttons button{padding:9px 12px;font-size:10px;min-height:36px}.foot{font-size:9px;flex-wrap:wrap}.foot code{font-size:9px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="shell" id="app">
+<header class="top"><div class="brand"><div class="brandmark" aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M15 2 27 9v12L15 28 3 21V9Z" fill="none" stroke="#ebbd75" stroke-width="1.6"/><path d="M3 9 15 16l12-7M15 16v12M9 6l12 7v11" fill="none" stroke="#ebbd75" stroke-width="1.3"/></svg></div><div><div class="brand-title">Trade<em>Room</em></div><div class="subbrand">Virtual floor · concept</div></div></div><div class="top-right"><span class="pill demo"><span class="dot"></span> DEMO · SYNTHETIC</span><span class="pill">NO LIVE CONNECTION</span></div></header>
+<section class="intro"><div><div class="eyebrow">Research floor / 01</div><h1>Watch the work unfold.</h1><p>A coordinated room, independent review and visible decisions. Explore a fixed, fictional session. No trades, quotes or portfolio activity are simulated by this interface.</p></div><div class="no-data"><strong>Ledger not connected</strong>Performance unavailable · no orders</div></section>
+<div class="room-grid">
+<section class="card floor-card" aria-labelledby="floor-title"><div class="card-head"><h2 id="floor-title">The virtual floor</h2><span>5 pods · 12 roles · fixture</span></div>
+<label class="mobile-picker" for="mobile-agent">Inspect role <select id="mobile-agent" aria-label="Inspect an agent"></select></label>
+<div class="stage">
+<svg viewBox="0 0 1000 620" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Isometric floor with five named desk pods and selectable agents">
+<defs><linearGradient id="floor" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#253b4c"/><stop offset="1" stop-color="#142a37"/></linearGradient><linearGradient id="wall" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#344556"/><stop offset="1" stop-color="#182b3a"/></linearGradient><pattern id="grid" width="38" height="22" patternUnits="userSpaceOnUse" patternTransform="matrix(1 .48 -1 .48 0 0)"><path d="M38 0H0V22" fill="none" stroke="#7190a2" stroke-width=".65" opacity=".22"/></pattern></defs>
+<g class="floor-outline">
+<polygon points="500,50 968,279 500,545 32,320 32,344 500,570 968,304 968,279" fill="#111c28" stroke="#546a7a" stroke-width="1"/>
+<polygon points="500,50 968,279 500,545 32,320" fill="url(#floor)" stroke="#5a7688" stroke-width="1.5"/>
+<polygon points="500,50 968,279 500,545 32,320" fill="url(#grid)"/>
+<polygon points="32,320 500,50 500,13 32,278" fill="url(#wall)" stroke="#526d7d" stroke-width="1.2"/>
+<polygon points="500,50 968,279 968,240 500,13" fill="#1b3040" stroke="#526d7d" stroke-width="1.2"/>
+<polygon points="37,279 500,14 963,241 968,240 500,10 32,276" fill="#63798b"/>
+</g>
+<!-- Market wall is pure geometry, with no fabricated charts or prices. -->
+<g transform="translate(97 238)"><polygon points="0,-31 119,-99 119,-69 0,0" fill="#0d1924" stroke="#7892a4" stroke-width="1.4"/><path d="M9 -29 L110 -87" stroke="#638a99" stroke-width="1"/><path d="M7 -19 L110 -78" stroke="#77a3ad" opacity=".65"/><path d="M8 -10 L49 -34 M59 -39 L110 -68" stroke="#d2b477" stroke-width="1.1" opacity=".7"/></g>
+<text transform="translate(170 193) rotate(-29)" fill="#d9e4e9" font-size="8" font-weight="700" letter-spacing="1">MARKET WALL · NO FEED</text>
+<g transform="translate(682 107)"><polygon points="0,-26 148,45 148,73 0,1" fill="#0b1824" stroke="#627e8c" stroke-width="1.3"/><path d="M7 -15 L141 50 M7 -9 L141 57 M7 -3 L141 64" fill="none" stroke="#597f93" stroke-width=".8"/></g>
+<text transform="translate(699 99) rotate(26)" fill="#c1d4e0" font-size="8" font-weight="700" letter-spacing="1">AUDIT WALL · FIXTURE</text>
+<!-- Floor circulation paths and five purpose-built desk platforms. -->
+<path d="M500 84 540 106 439 161 531 210 452 255 523 291 434 344 504 383 500 502" fill="none" stroke="#a4a8a5" stroke-dasharray="4 9" stroke-width="1" opacity=".46"/>
+<g opacity=".9"><polygon points="412,119 520,111 625,170 601,246 477,260 369,199" fill="#927045" fill-opacity=".17" stroke="#957549" stroke-width="1.2"/><polygon points="177,208 286,213 366,266 346,349 224,352 115,286" fill="#40698a" fill-opacity=".25" stroke="#477c9d" stroke-width="1.2"/><polygon points="654,211 771,244 838,307 723,397 602,334" fill="#72648f" fill-opacity=".21" stroke="#7b71aa" stroke-width="1.2"/><polygon points="243,366 352,373 431,424 413,489 310,511 184,442" fill="#9b6549" fill-opacity=".21" stroke="#ae7854" stroke-width="1.2"/><polygon points="531,378 681,430 708,489 525,558 451,503" fill="#44866f" fill-opacity=".18" stroke="#5aaa94" stroke-width="1.2"/></g>
+<!-- Room landmarks, status rail, unlit broker interface. -->
+<g transform="translate(865 297)"><polygon points="-20,-17 3,-29 23,-18 0,-6" fill="#344451" stroke="#70868b"/><polygon points="-20,-17 0,-6 0,34 -20,23" fill="#233643" stroke="#70868b"/><polygon points="0,-6 23,-18 23,22 0,34" fill="#182d39" stroke="#70868b"/><circle cx="10" cy="4" r="3" fill="#c28b65"/><circle cx="10" cy="14" r="3" fill="#4b6372"/></g>
+<g transform="translate(95 334)"><polygon points="0,-22 15,-30 31,-22 16,-14" fill="#3e554d" stroke="#647d70"/><polygon points="0,-22 16,-14 16,3 0,-5" fill="#30483e"/><polygon points="16,-14 31,-22 31,-5 16,3" fill="#213b37"/><path d="M15 -25 13 -43 M15 -26 24 -40 M15 -26 6 -34" stroke="#78ac91" stroke-width="3" stroke-linecap="round"/></g>
+<g transform="translate(913 250)"><polygon points="-21,0 0,-11 23,0 2,12" fill="#3f4b56" stroke="#768a95"/><polygon points="-21,0 2,12 2,29 -21,17" fill="#253a48"/><polygon points="2,12 23,0 23,16 2,29" fill="#192b39"/><path d="M-12 3 2 10 15 3" stroke="#b98b60" fill="none"/></g>
+<g font-size="9.2" font-weight="750" letter-spacing="1"><text x="370" y="121" fill="#e2bc7f">01 COMMAND</text><text x="124" y="219" fill="#94c5e7">02 INTELLIGENCE</text><text x="700" y="219" fill="#c0b0ed">03 EVIDENCE LAB</text><text x="166" y="377" fill="#ffc18f">04 INDEPENDENT RISK</text><text x="482" y="397" fill="#85d9bd">05 DELIVERY &amp; AUDIT</text></g>
+<g class="seat" data-agent="ROBBY" role="button" tabindex="0" aria-label="Inspect ROBBY, Floor director" aria-pressed="false" transform="translate(430 160)" style="--agent:#e3b66d">
+ <rect class="seat-hit" x="-55" y="-49" width="109" height="96" rx="14" fill="transparent"/>
+ <ellipse cx="3" cy="27" rx="56" ry="17" fill="#02080d" opacity=".64"/>
+ <polygon class="desk-side" points="-49,-2 3,22 55,-2 55,7 3,31 -49,7" fill="#18283a" stroke="#3a4b5e" stroke-width="1"/>
+ <polygon class="desk-top" points="3,-27 55,-2 3,22 -49,-2" fill="#29394a" stroke="#62788b" stroke-width="1"/>
+ <polygon points="-35,-2 -15,8 2,0 -18,-10" fill="#142330" opacity=".95"/>
+ <path d="M-20 -32 L10 -19 L10 -1 L-20 -14Z" fill="#0a111b" stroke="#7b91a4" stroke-width="1.3"/>
+ <path d="M-17 -28 L7 -17 L7 -6 L-17 -17Z" fill="#152c3b" stroke="var(--agent)" stroke-opacity=".55" stroke-width=".8"/>
+ <path d="M-13 -22 L-7 -19 L-7 -15 L2 -11" fill="none" stroke="var(--agent)" stroke-width="1.4"/>
+ <path d="M-5 -9 V-3 L4 1" fill="none" stroke="#92a0ad" stroke-width="1.3"/>
+ <polygon points="21,-4 32,1 19,7 8,2" fill="#0e1c29" stroke="#526274" stroke-width=".6"/>
+ <ellipse cx="-36" cy="20" rx="13" ry="9" fill="#0d1724" stroke="#43596b"/>
+ <path d="M-44 14 L-44 23 Q-36 30 -30 22 L-30 14Z" fill="#253c50"/>
+ <ellipse cx="-37" cy="10" rx="7.5" ry="9" fill="var(--agent)" stroke="#07131c" stroke-width="2"/>
+ <path d="M-43 12 Q-37 16 -30 12" fill="none" stroke="#251c1c" stroke-width="1" opacity=".7"/>
+ <rect class="nameplate" x="-39" y="34" width="84" height="19" rx="4" fill="#0d1723" stroke="#32475a"/>
+ <circle class="agent-light" cx="-31" cy="43.5" r="2.6" fill="#77899b"/>
+ <text x="-25" y="46.8" font-size="8.8" font-weight="750" fill="#ecf3f8" letter-spacing=".5">ROBBY</text>
+ <circle class="signal-ring" cx="43" cy="-11" r="5" fill="none" stroke="var(--agent)" stroke-width="1.8"/>
+</g>
+<g class="seat" data-agent="SUPERVISOR" role="button" tabindex="0" aria-label="Inspect SUPERVISOR, Independent supervisor" aria-pressed="false" transform="translate(555 205)" style="--agent:#e3b66d">
+ <rect class="seat-hit" x="-55" y="-49" width="109" height="96" rx="14" fill="transparent"/>
+ <ellipse cx="3" cy="27" rx="56" ry="17" fill="#02080d" opacity=".64"/>
+ <polygon class="desk-side" points="-49,-2 3,22 55,-2 55,7 3,31 -49,7" fill="#18283a" stroke="#3a4b5e" stroke-width="1"/>
+ <polygon class="desk-top" points="3,-27 55,-2 3,22 -49,-2" fill="#29394a" stroke="#62788b" stroke-width="1"/>
+ <polygon points="-35,-2 -15,8 2,0 -18,-10" fill="#142330" opacity=".95"/>
+ <path d="M-20 -32 L10 -19 L10 -1 L-20 -14Z" fill="#0a111b" stroke="#7b91a4" stroke-width="1.3"/>
+ <path d="M-17 -28 L7 -17 L7 -6 L-17 -17Z" fill="#152c3b" stroke="var(--agent)" stroke-opacity=".55" stroke-width=".8"/>
+ <path d="M-13 -22 L-7 -19 L-7 -15 L2 -11" fill="none" stroke="var(--agent)" stroke-width="1.4"/>
+ <path d="M-5 -9 V-3 L4 1" fill="none" stroke="#92a0ad" stroke-width="1.3"/>
+ <polygon points="21,-4 32,1 19,7 8,2" fill="#0e1c29" stroke="#526274" stroke-width=".6"/>
+ <ellipse cx="-36" cy="20" rx="13" ry="9" fill="#0d1724" stroke="#43596b"/>
+ <path d="M-44 14 L-44 23 Q-36 30 -30 22 L-30 14Z" fill="#253c50"/>
+ <ellipse cx="-37" cy="10" rx="7.5" ry="9" fill="var(--agent)" stroke="#07131c" stroke-width="2"/>
+ <path d="M-43 12 Q-37 16 -30 12" fill="none" stroke="#251c1c" stroke-width="1" opacity=".7"/>
+ <rect class="nameplate" x="-39" y="34" width="84" height="19" rx="4" fill="#0d1723" stroke="#32475a"/>
+ <circle class="agent-light" cx="-31" cy="43.5" r="2.6" fill="#77899b"/>
+ <text x="-25" y="46.8" font-size="7.6" font-weight="750" fill="#ecf3f8" letter-spacing=".5">SUPERVISOR</text>
+ <circle class="signal-ring" cx="43" cy="-11" r="5" fill="none" stroke="var(--agent)" stroke-width="1.8"/>
+</g>
+<g class="seat" data-agent="DATA" role="button" tabindex="0" aria-label="Inspect DATA, Market data intake" aria-pressed="false" transform="translate(195 265)" style="--agent:#79bfff">
+ <rect class="seat-hit" x="-55" y="-49" width="109" height="96" rx="14" fill="transparent"/>
+ <ellipse cx="3" cy="27" rx="56" ry="17" fill="#02080d" opacity=".64"/>
+ <polygon class="desk-side" points="-49,-2 3,22 55,-2 55,7 3,31 -49,7" fill="#18283a" stroke="#3a4b5e" stroke-width="1"/>
+ <polygon class="desk-top" points="3,-27 55,-2 3,22 -49,-2" fill="#29394a" stroke="#62788b" stroke-width="1"/>
+ <polygon points="-35,-2 -15,8 2,0 -18,-10" fill="#142330" opacity=".95"/>
+ <path d="M-20 -32 L10 -19 L10 -1 L-20 -14Z" fill="#0a111b" stroke="#7b91a4" stroke-width="1.3"/>
+ <path d="M-17 -28 L7 -17 L7 -6 L-17 -17Z" fill="#152c3b" stroke="var(--agent)" stroke-opacity=".55" stroke-width=".8"/>
+ <path d="M-13 -22 L-7 -19 L-7 -15 L2 -11" fill="none" stroke="var(--agent)" stroke-width="1.4"/>
+ <path d="M-5 -9 V-3 L4 1" fill="none" stroke="#92a0ad" stroke-width="1.3"/>
+ <polygon points="21,-4 32,1 19,7 8,2" fill="#0e1c29" stroke="#526274" stroke-width=".6"/>
+ <ellipse cx="-36" cy="20" rx="13" ry="9" fill="#0d1724" stroke="#43596b"/>
+ <path d="M-44 14 L-44 23 Q-36 30 -30 22 L-30 14Z" fill="#253c50"/>
+ <ellipse cx="-37" cy="10" rx="7.5" ry="9" fill="var(--agent)" stroke="#07131c" stroke-width="2"/>
+ <path d="M-43 12 Q-37 16 -30 12" fill="none" stroke="#251c1c" stroke-width="1" opacity=".7"/>
+ <rect class="nameplate" x="-39" y="34" width="84" height="19" rx="4" fill="#0d1723" stroke="#32475a"/>
+ <circle class="agent-light" cx="-31" cy="43.5" r="2.6" fill="#77899b"/>
+ <text x="-25" y="46.8" font-size="8.8" font-weight="750" fill="#ecf3f8" letter-spacing=".5">DATA</text>
+ <circle class="signal-ring" cx="43" cy="-11" r="5" fill="none" stroke="var(--agent)" stroke-width="1.8"/>
+</g>
+<g class="seat" data-agent="RESEARCHER" role="button" tabindex="0" aria-label="Inspect RESEARCHER, Research hypothesis" aria-pressed="false" transform="translate(320 310)" style="--agent:#79bfff">
+ <rect class="seat-hit" x="-55" y="-49" width="109" height="96" rx="14" fill="transparent"/>
+ <ellipse cx="3" cy="27" rx="56" ry="17" fill="#02080d" opacity=".64"/>
+ <polygon class="desk-side" points="-49,-2 3,22 55,-2 55,7 3,31 -49,7" fill="#18283a" stroke="#3a4b5e" stroke-width="1"/>
+ <polygon class="desk-top" points="3,-27 55,-2 3,22 -49,-2" fill="#29394a" stroke="#62788b" stroke-width="1"/>
+ <polygon points="-35,-2 -15,8 2,0 -18,-10" fill="#142330" opacity=".95"/>
+ <path d="M-20 -32 L10 -19 L10 -1 L-20 -14Z" fill="#0a111b" stroke="#7b91a4" stroke-width="1.3"/>
+ <path d="M-17 -28 L7 -17 L7 -6 L-17 -17Z" fill="#152c3b" stroke="var(--agent)" stroke-opacity=".55" stroke-width=".8"/>
+ <path d="M-13 -22 L-7 -19 L-7 -15 L2 -11" fill="none" stroke="var(--agent)" stroke-width="1.4"/>
+ <path d="M-5 -9 V-3 L4 1" fill="none" stroke="#92a0ad" stroke-width="1.3"/>
+ <polygon points="21,-4 32,1 19,7 8,2" fill="#0e1c29" stroke="#526274" stroke-width=".6"/>
+ <ellipse cx="-36" cy="20" rx="13" ry="9" fill="#0d1724" stroke="#43596b"/>
+ <path d="M-44 14 L-44 23 Q-36 30 -30 22 L-30 14Z" fill="#253c50"/>
+ <ellipse cx="-37" cy="10" rx="7.5" ry="9" fill="var(--agent)" stroke="#07131c" stroke-width="2"/>
+ <path d="M-43 12 Q-37 16 -30 12" fill="none" stroke="#251c1c" stroke-width="1" opacity=".7"/>
+ <rect class="nameplate" x="-39" y="34" width="84" height="19" rx="4" fill="#0d1723" stroke="#32475a"/>
+ <circle class="agent-light" cx="-31" cy="43.5" r="2.6" fill="#77899b"/>
+ <text x="-25" y="46.8" font-size="7.6" font-weight="750" fill="#ecf3f8" letter-spacing=".5">RESEARCHER</text>
+ <circle class="signal-ring" cx="43" cy="-11" r="5" fill="none" stroke="var(--agent)" stroke-width="1.8"/>
+</g>
+<g class="seat" data-agent="TRUTH" role="button" tabindex="0" aria-label="Inspect TRUTH, Adversarial evidence review" aria-pressed="false" transform="translate(672 261)" style="--agent:#ad99f0">
+ <rect class="seat-hit" x="-55" y="-49" width="109" height="96" rx="14" fill="transparent"/>
+ <ellipse cx="3" cy="27" rx="56" ry="17" fill="#02080d" opacity=".64"/>
+ <polygon class="desk-side" points="-49,-2 3,22 55,-2 55,7 3,31 -49,7" fill="#18283a" stroke="#3a4b5e" stroke-width="1"/>
+ <polygon class="desk-top" points="3,-27 55,-2 3,22 -49,-2" fill="#29394a" stroke="#62788b" stroke-width="1"/>
+ <polygon points="-35,-2 -15,8 2,0 -18,-10" fill="#142330" opacity=".95"/>
+ <path d="M-20 -32 L10 -19 L10 -1 L-20 -14Z" fill="#0a111b" stroke="#7b91a4" stroke-width="1.3"/>
+ <path d="M-17 -28 L7 -17 L7 -6 L-17 -17Z" fill="#152c3b" stroke="var(--agent)" stroke-opacity=".55" stroke-width=".8"/>
+ <path d="M-13 -22 L-7 -19 L-7 -15 L2 -11" fill="none" stroke="var(--agent)" stroke-width="1.4"/>
+ <path d="M-5 -9 V-3 L4 1" fill="none" stroke="#92a0ad" stroke-width="1.3"/>
+ <polygon points="21,-4 32,1 19,7 8,2" fill="#0e1c29" stroke="#526274" stroke-width=".6"/>
+ <ellipse cx="-36" cy="20" rx="13" ry="9" fill="#0d1724" stroke="#43596b"/>
+ <path d="M-44 14 L-44 23 Q-36 30 -30 22 L-30 14Z" fill="#253c50"/>
+ <ellipse cx="-37" cy="10" rx="7.5" ry="9" fill="var(--agent)" stroke="#07131c" stroke-width="2"/>
+ <path d="M-43 12 Q-37 16 -30 12" fill="none" stroke="#251c1c" stroke-width="1" opacity=".7"/>
+ <rect class="nameplate" x="-39" y="34" width="84" height="19" rx="4" fill="#0d1723" stroke="#32475a"/>
+ <circle class="agent-light" cx="-31" cy="43.5" r="2.6" fill="#77899b"/>
+ <text x="-25" y="46.8" font-size="8.8" font-weight="750" fill="#ecf3f8" letter-spacing=".5">TRUTH</text>
+ <circle class="signal-ring" cx="43" cy="-11" r="5" fill="none" stroke="var(--agent)" stroke-width="1.8"/>
+</g>
+<g class="seat" data-agent="LIBRARIAN" role="button" tabindex="0" aria-label="Inspect LIBRARIAN, Source provenance" aria-pressed="false" transform="translate(790 306)" style="--agent:#ad99f0">
+ <rect class="seat-hit" x="-55" y="-49" width="109" height="96" rx="14" fill="transparent"/>
+ <ellipse cx="3" cy="27" rx="56" ry="17" fill="#02080d" opacity=".64"/>
+ <polygon class="desk-side" points="-49,-2 3,22 55,-2 55,7 3,31 -49,7" fill="#18283a" stroke="#3a4b5e" stroke-width="1"/>
+ <polygon class="desk-top" points="3,-27 55,-2 3,22 -49,-2" fill="#29394a" stroke="#62788b" stroke-width="1"/>
+ <polygon points="-35,-2 -15,8 2,0 -18,-10" fill="#142330" opacity=".95"/>
+ <path d="M-20 -32 L10 -19 L10 -1 L-20 -14Z" fill="#0a111b" stroke="#7b91a4" stroke-width="1.3"/>
+ <path d="M-17 -28 L7 -17 L7 -6 L-17 -17Z" fill="#152c3b" stroke="var(--agent)" stroke-opacity=".55" stroke-width=".8"/>
+ <path d="M-13 -22 L-7 -19 L-7 -15 L2 -11" fill="none" stroke="var(--agent)" stroke-width="1.4"/>
+ <path d="M-5 -9 V-3 L4 1" fill="none" stroke="#92a0ad" stroke-width="1.3"/>
+ <polygon points="21,-4 32,1 19,7 8,2" fill="#0e1c29" stroke="#526274" stroke-width=".6"/>
+ <ellipse cx="-36" cy="20" rx="13" ry="9" fill="#0d1724" stroke="#43596b"/>
+ <path d="M-44 14 L-44 23 Q-36 30 -30 22 L-30 14Z" fill="#253c50"/>
+ <ellipse cx="-37" cy="10" rx="7.5" ry="9" fill="var(--agent)" stroke="#07131c" stroke-width="2"/>
+ <path d="M-43 12 Q-37 16 -30 12" fill="none" stroke="#251c1c" stroke-width="1" opacity=".7"/>
+ <rect class="nameplate" x="-39" y="34" width="84" height="19" rx="4" fill="#0d1723" stroke="#32475a"/>
+ <circle class="agent-light" cx="-31" cy="43.5" r="2.6" fill="#77899b"/>
+ <text x="-25" y="46.8" font-size="8.8" font-weight="750" fill="#ecf3f8" letter-spacing=".5">LIBRARIAN</text>
+ <circle class="signal-ring" cx="43" cy="-11" r="5" fill="none" stroke="var(--agent)" stroke-width="1.8"/>
+</g>
+<g class="seat" data-agent="ANALYTICS" role="button" tabindex="0" aria-label="Inspect ANALYTICS, Reproducible analysis" aria-pressed="false" transform="translate(670 351)" style="--agent:#ad99f0">
+ <rect class="seat-hit" x="-55" y="-49" width="109" height="96" rx="14" fill="transparent"/>
+ <ellipse cx="3" cy="27" rx="56" ry="17" fill="#02080d" opacity=".64"/>
+ <polygon class="desk-side" points="-49,-2 3,22 55,-2 55,7 3,31 -49,7" fill="#18283a" stroke="#3a4b5e" stroke-width="1"/>
+ <polygon class="desk-top" points="3,-27 55,-2 3,22 -49,-2" fill="#29394a" stroke="#62788b" stroke-width="1"/>
+ <polygon points="-35,-2 -15,8 2,0 -18,-10" fill="#142330" opacity=".95"/>
+ <path d="M-20 -32 L10 -19 L10 -1 L-20 -14Z" fill="#0a111b" stroke="#7b91a4" stroke-width="1.3"/>
+ <path d="M-17 -28 L7 -17 L7 -6 L-17 -17Z" fill="#152c3b" stroke="var(--agent)" stroke-opacity=".55" stroke-width=".8"/>
+ <path d="M-13 -22 L-7 -19 L-7 -15 L2 -11" fill="none" stroke="var(--agent)" stroke-width="1.4"/>
+ <path d="M-5 -9 V-3 L4 1" fill="none" stroke="#92a0ad" stroke-width="1.3"/>
+ <polygon points="21,-4 32,1 19,7 8,2" fill="#0e1c29" stroke="#526274" stroke-width=".6"/>
+ <ellipse cx="-36" cy="20" rx="13" ry="9" fill="#0d1724" stroke="#43596b"/>
+ <path d="M-44 14 L-44 23 Q-36 30 -30 22 L-30 14Z" fill="#253c50"/>
+ <ellipse cx="-37" cy="10" rx="7.5" ry="9" fill="var(--agent)" stroke="#07131c" stroke-width="2"/>
+ <path d="M-43 12 Q-37 16 -30 12" fill="none" stroke="#251c1c" stroke-width="1" opacity=".7"/>
+ <rect class="nameplate" x="-39" y="34" width="84" height="19" rx="4" fill="#0d1723" stroke="#32475a"/>
+ <circle class="agent-light" cx="-31" cy="43.5" r="2.6" fill="#77899b"/>
+ <text x="-25" y="46.8" font-size="8.8" font-weight="750" fill="#ecf3f8" letter-spacing=".5">ANALYTICS</text>
+ <circle class="signal-ring" cx="43" cy="-11" r="5" fill="none" stroke="var(--agent)" stroke-width="1.8"/>
+</g>
+<g class="seat" data-agent="FINANCE" role="button" tabindex="0" aria-label="Inspect FINANCE, Simulated treasury" aria-pressed="false" transform="translate(255 413)" style="--agent:#ffb77e">
+ <rect class="seat-hit" x="-55" y="-49" width="109" height="96" rx="14" fill="transparent"/>
+ <ellipse cx="3" cy="27" rx="56" ry="17" fill="#02080d" opacity=".64"/>
+ <polygon class="desk-side" points="-49,-2 3,22 55,-2 55,7 3,31 -49,7" fill="#18283a" stroke="#3a4b5e" stroke-width="1"/>
+ <polygon class="desk-top" points="3,-27 55,-2 3,22 -49,-2" fill="#29394a" stroke="#62788b" stroke-width="1"/>
+ <polygon points="-35,-2 -15,8 2,0 -18,-10" fill="#142330" opacity=".95"/>
+ <path d="M-20 -32 L10 -19 L10 -1 L-20 -14Z" fill="#0a111b" stroke="#7b91a4" stroke-width="1.3"/>
+ <path d="M-17 -28 L7 -17 L7 -6 L-17 -17Z" fill="#152c3b" stroke="var(--agent)" stroke-opacity=".55" stroke-width=".8"/>
+ <path d="M-13 -22 L-7 -19 L-7 -15 L2 -11" fill="none" stroke="var(--agent)" stroke-width="1.4"/>
+ <path d="M-5 -9 V-3 L4 1" fill="none" stroke="#92a0ad" stroke-width="1.3"/>
+ <polygon points="21,-4 32,1 19,7 8,2" fill="#0e1c29" stroke="#526274" stroke-width=".6"/>
+ <ellipse cx="-36" cy="20" rx="13" ry="9" fill="#0d1724" stroke="#43596b"/>
+ <path d="M-44 14 L-44 23 Q-36 30 -30 22 L-30 14Z" fill="#253c50"/>
+ <ellipse cx="-37" cy="10" rx="7.5" ry="9" fill="var(--agent)" stroke="#07131c" stroke-width="2"/>
+ <path d="M-43 12 Q-37 16 -30 12" fill="none" stroke="#251c1c" stroke-width="1" opacity=".7"/>
+ <rect class="nameplate" x="-39" y="34" width="84" height="19" rx="4" fill="#0d1723" stroke="#32475a"/>
+ <circle class="agent-light" cx="-31" cy="43.5" r="2.6" fill="#77899b"/>
+ <text x="-25" y="46.8" font-size="8.8" font-weight="750" fill="#ecf3f8" letter-spacing=".5">FINANCE</text>
+ <circle class="signal-ring" cx="43" cy="-11" r="5" fill="none" stroke="var(--agent)" stroke-width="1.8"/>
+</g>
+<g class="seat" data-agent="LEGAL" role="button" tabindex="0" aria-label="Inspect LEGAL, Policy boundary check" aria-pressed="false" transform="translate(380 458)" style="--agent:#ffb77e">
+ <rect class="seat-hit" x="-55" y="-49" width="109" height="96" rx="14" fill="transparent"/>
+ <ellipse cx="3" cy="27" rx="56" ry="17" fill="#02080d" opacity=".64"/>
+ <polygon class="desk-side" points="-49,-2 3,22 55,-2 55,7 3,31 -49,7" fill="#18283a" stroke="#3a4b5e" stroke-width="1"/>
+ <polygon class="desk-top" points="3,-27 55,-2 3,22 -49,-2" fill="#29394a" stroke="#62788b" stroke-width="1"/>
+ <polygon points="-35,-2 -15,8 2,0 -18,-10" fill="#142330" opacity=".95"/>
+ <path d="M-20 -32 L10 -19 L10 -1 L-20 -14Z" fill="#0a111b" stroke="#7b91a4" stroke-width="1.3"/>
+ <path d="M-17 -28 L7 -17 L7 -6 L-17 -17Z" fill="#152c3b" stroke="var(--agent)" stroke-opacity=".55" stroke-width=".8"/>
+ <path d="M-13 -22 L-7 -19 L-7 -15 L2 -11" fill="none" stroke="var(--agent)" stroke-width="1.4"/>
+ <path d="M-5 -9 V-3 L4 1" fill="none" stroke="#92a0ad" stroke-width="1.3"/>
+ <polygon points="21,-4 32,1 19,7 8,2" fill="#0e1c29" stroke="#526274" stroke-width=".6"/>
+ <ellipse cx="-36" cy="20" rx="13" ry="9" fill="#0d1724" stroke="#43596b"/>
+ <path d="M-44 14 L-44 23 Q-36 30 -30 22 L-30 14Z" fill="#253c50"/>
+ <ellipse cx="-37" cy="10" rx="7.5" ry="9" fill="var(--agent)" stroke="#07131c" stroke-width="2"/>
+ <path d="M-43 12 Q-37 16 -30 12" fill="none" stroke="#251c1c" stroke-width="1" opacity=".7"/>
+ <rect class="nameplate" x="-39" y="34" width="84" height="19" rx="4" fill="#0d1723" stroke="#32475a"/>
+ <circle class="agent-light" cx="-31" cy="43.5" r="2.6" fill="#77899b"/>
+ <text x="-25" y="46.8" font-size="8.8" font-weight="750" fill="#ecf3f8" letter-spacing=".5">LEGAL</text>
+ <circle class="signal-ring" cx="43" cy="-11" r="5" fill="none" stroke="var(--agent)" stroke-width="1.8"/>
+</g>
+<g class="seat" data-agent="BACKEND" role="button" tabindex="0" aria-label="Inspect BACKEND, Paper systems" aria-pressed="false" transform="translate(522 438)" style="--agent:#64e3bf">
+ <rect class="seat-hit" x="-55" y="-49" width="109" height="96" rx="14" fill="transparent"/>
+ <ellipse cx="3" cy="27" rx="56" ry="17" fill="#02080d" opacity=".64"/>
+ <polygon class="desk-side" points="-49,-2 3,22 55,-2 55,7 3,31 -49,7" fill="#18283a" stroke="#3a4b5e" stroke-width="1"/>
+ <polygon class="desk-top" points="3,-27 55,-2 3,22 -49,-2" fill="#29394a" stroke="#62788b" stroke-width="1"/>
+ <polygon points="-35,-2 -15,8 2,0 -18,-10" fill="#142330" opacity=".95"/>
+ <path d="M-20 -32 L10 -19 L10 -1 L-20 -14Z" fill="#0a111b" stroke="#7b91a4" stroke-width="1.3"/>
+ <path d="M-17 -28 L7 -17 L7 -6 L-17 -17Z" fill="#152c3b" stroke="var(--agent)" stroke-opacity=".55" stroke-width=".8"/>
+ <path d="M-13 -22 L-7 -19 L-7 -15 L2 -11" fill="none" stroke="var(--agent)" stroke-width="1.4"/>
+ <path d="M-5 -9 V-3 L4 1" fill="none" stroke="#92a0ad" stroke-width="1.3"/>
+ <polygon points="21,-4 32,1 19,7 8,2" fill="#0e1c29" stroke="#526274" stroke-width=".6"/>
+ <ellipse cx="-36" cy="20" rx="13" ry="9" fill="#0d1724" stroke="#43596b"/>
+ <path d="M-44 14 L-44 23 Q-36 30 -30 22 L-30 14Z" fill="#253c50"/>
+ <ellipse cx="-37" cy="10" rx="7.5" ry="9" fill="var(--agent)" stroke="#07131c" stroke-width="2"/>
+ <path d="M-43 12 Q-37 16 -30 12" fill="none" stroke="#251c1c" stroke-width="1" opacity=".7"/>
+ <rect class="nameplate" x="-39" y="34" width="84" height="19" rx="4" fill="#0d1723" stroke="#32475a"/>
+ <circle class="agent-light" cx="-31" cy="43.5" r="2.6" fill="#77899b"/>
+ <text x="-25" y="46.8" font-size="8.8" font-weight="750" fill="#ecf3f8" letter-spacing=".5">BACKEND</text>
+ <circle class="signal-ring" cx="43" cy="-11" r="5" fill="none" stroke="var(--agent)" stroke-width="1.8"/>
+</g>
+<g class="seat" data-agent="QA" role="button" tabindex="0" aria-label="Inspect QA, Receipt quality assurance" aria-pressed="false" transform="translate(647 483)" style="--agent:#64e3bf">
+ <rect class="seat-hit" x="-55" y="-49" width="109" height="96" rx="14" fill="transparent"/>
+ <ellipse cx="3" cy="27" rx="56" ry="17" fill="#02080d" opacity=".64"/>
+ <polygon class="desk-side" points="-49,-2 3,22 55,-2 55,7 3,31 -49,7" fill="#18283a" stroke="#3a4b5e" stroke-width="1"/>
+ <polygon class="desk-top" points="3,-27 55,-2 3,22 -49,-2" fill="#29394a" stroke="#62788b" stroke-width="1"/>
+ <polygon points="-35,-2 -15,8 2,0 -18,-10" fill="#142330" opacity=".95"/>
+ <path d="M-20 -32 L10 -19 L10 -1 L-20 -14Z" fill="#0a111b" stroke="#7b91a4" stroke-width="1.3"/>
+ <path d="M-17 -28 L7 -17 L7 -6 L-17 -17Z" fill="#152c3b" stroke="var(--agent)" stroke-opacity=".55" stroke-width=".8"/>
+ <path d="M-13 -22 L-7 -19 L-7 -15 L2 -11" fill="none" stroke="var(--agent)" stroke-width="1.4"/>
+ <path d="M-5 -9 V-3 L4 1" fill="none" stroke="#92a0ad" stroke-width="1.3"/>
+ <polygon points="21,-4 32,1 19,7 8,2" fill="#0e1c29" stroke="#526274" stroke-width=".6"/>
+ <ellipse cx="-36" cy="20" rx="13" ry="9" fill="#0d1724" stroke="#43596b"/>
+ <path d="M-44 14 L-44 23 Q-36 30 -30 22 L-30 14Z" fill="#253c50"/>
+ <ellipse cx="-37" cy="10" rx="7.5" ry="9" fill="var(--agent)" stroke="#07131c" stroke-width="2"/>
+ <path d="M-43 12 Q-37 16 -30 12" fill="none" stroke="#251c1c" stroke-width="1" opacity=".7"/>
+ <rect class="nameplate" x="-39" y="34" width="84" height="19" rx="4" fill="#0d1723" stroke="#32475a"/>
+ <circle class="agent-light" cx="-31" cy="43.5" r="2.6" fill="#77899b"/>
+ <text x="-25" y="46.8" font-size="8.8" font-weight="750" fill="#ecf3f8" letter-spacing=".5">QA</text>
+ <circle class="signal-ring" cx="43" cy="-11" r="5" fill="none" stroke="var(--agent)" stroke-width="1.8"/>
+</g>
+<g class="seat" data-agent="SRE" role="button" tabindex="0" aria-label="Inspect SRE, Reliability & recovery" aria-pressed="false" transform="translate(512 528)" style="--agent:#64e3bf">
+ <rect class="seat-hit" x="-55" y="-49" width="109" height="96" rx="14" fill="transparent"/>
+ <ellipse cx="3" cy="27" rx="56" ry="17" fill="#02080d" opacity=".64"/>
+ <polygon class="desk-side" points="-49,-2 3,22 55,-2 55,7 3,31 -49,7" fill="#18283a" stroke="#3a4b5e" stroke-width="1"/>
+ <polygon class="desk-top" points="3,-27 55,-2 3,22 -49,-2" fill="#29394a" stroke="#62788b" stroke-width="1"/>
+ <polygon points="-35,-2 -15,8 2,0 -18,-10" fill="#142330" opacity=".95"/>
+ <path d="M-20 -32 L10 -19 L10 -1 L-20 -14Z" fill="#0a111b" stroke="#7b91a4" stroke-width="1.3"/>
+ <path d="M-17 -28 L7 -17 L7 -6 L-17 -17Z" fill="#152c3b" stroke="var(--agent)" stroke-opacity=".55" stroke-width=".8"/>
+ <path d="M-13 -22 L-7 -19 L-7 -15 L2 -11" fill="none" stroke="var(--agent)" stroke-width="1.4"/>
+ <path d="M-5 -9 V-3 L4 1" fill="none" stroke="#92a0ad" stroke-width="1.3"/>
+ <polygon points="21,-4 32,1 19,7 8,2" fill="#0e1c29" stroke="#526274" stroke-width=".6"/>
+ <ellipse cx="-36" cy="20" rx="13" ry="9" fill="#0d1724" stroke="#43596b"/>
+ <path d="M-44 14 L-44 23 Q-36 30 -30 22 L-30 14Z" fill="#253c50"/>
+ <ellipse cx="-37" cy="10" rx="7.5" ry="9" fill="var(--agent)" stroke="#07131c" stroke-width="2"/>
+ <path d="M-43 12 Q-37 16 -30 12" fill="none" stroke="#251c1c" stroke-width="1" opacity=".7"/>
+ <rect class="nameplate" x="-39" y="34" width="84" height="19" rx="4" fill="#0d1723" stroke="#32475a"/>
+ <circle class="agent-light" cx="-31" cy="43.5" r="2.6" fill="#77899b"/>
+ <text x="-25" y="46.8" font-size="8.8" font-weight="750" fill="#ecf3f8" letter-spacing=".5">SRE</text>
+ <circle class="signal-ring" cx="43" cy="-11" r="5" fill="none" stroke="var(--agent)" stroke-width="1.8"/>
+</g>
+<!-- Scale / status markers -->
+<g transform="translate(762 540)"><rect x="0" y="0" width="190" height="28" rx="6" fill="#0e1a24" stroke="#4a6274"/><circle cx="13" cy="14" r="3.5" fill="#e8b77d"/><text x="24" y="17" fill="#d9e6eb" font-size="9" letter-spacing=".8">NO EXECUTION CAPABILITY</text></g>
+</svg></div><div class="legend"><span><i class="dot idle"></i>Idle / not observed</span><span><i class="dot current"></i>Current fixture event</span><span><i class="dot blocked"></i>Blocked / no action</span><span class="right">Select any agent to inspect a receipt</span></div>
+</section>
+<aside class="card detail" aria-labelledby="detail-title"><div class="detail-top"><span class="small">Agent inspector</span><span class="state-pill" id="agent-state" data-state="idle"><i class="dot"></i> Idle</span></div><div class="agent-head"><div class="avatar" id="avatar" aria-hidden="true">RB</div><div><h2 class="agent-name" id="detail-title">ROBBY</h2><p class="agent-role" id="agent-role">Floor director</p></div></div><div class="divider"></div><div class="small" id="agent-pod">01 · Command</div><h3 id="event-title">Start synthetic session</h3><p class="detail-copy" id="event-detail">A fixture run is queued.</p><section class="receipt" aria-label="Selected synthetic event receipt"><div class="receipt-top"><span class="small">Event receipt</span><span id="receipt-id" class="receipt-id">DEMO-001</span></div><dl><div><dt>Source</dt><dd id="event-evidence">Fixed replay fixture</dd></div><div><dt>Decision</dt><dd id="event-decision">Proceed to source intake</dd></div><div><dt>Fixture offset</dt><dd id="event-tick">00:00</dd></div></dl><p class="receipt-footer">Fictional test record. Not a market or broker receipt.</p></section></aside>
+</div>
+<div class="replay-grid"><section class="card replay" aria-labelledby="replay-title"><div class="replay-header"><div><h2 id="replay-title">Session replay</h2><p>Scrub the fixed event sequence. Playback never executes a task.</p></div><span class="replay-tick" id="cursor-label">01 / 12</span></div><div class="controls"><button class="btn" id="prev" type="button" aria-label="Previous event">‹</button><button class="btn primary" id="play" type="button" aria-label="Play fixture replay">▶ Play</button><button class="btn" id="next" type="button" aria-label="Next event">›</button><input class="slider" id="scrub" type="range" min="0" max="11" value="0" step="1" aria-label="Replay event index"><button class="btn" id="reset" type="button" aria-label="Restart replay">↺</button></div><div class="timeline" id="timeline" aria-label="Jump to event"></div></section>
+<section class="card feed" aria-labelledby="feed-title"><h2 id="feed-title">Receipt stream</h2><ol id="feed-list" class="feed-list"></ol></section></div>
+<section class="roster-section" aria-labelledby="roster-title"><h2 id="roster-title">Inspect roles</h2><div class="roster-buttons" id="roster-buttons"></div></section>
+<footer class="foot"><span>Original design concept · local synthetic replay · no network or order controls</span><span>Fixture fingerprint <code id="fixture-hash" title="835d1ab112972bb71311cc479f20b05b3b8a72f4f2f663783e1eee51439a86c8">835d1ab112972bb7…</code></span></footer><p class="sr-only" aria-live="polite" id="announcement"></p>
+</main>
+<script id="fixture" type="application/json">{"roster":[{"id":"ROBBY","role":"Floor director","pod":"01 · Command","x":430,"y":160,"color":"#e3b66d"},{"id":"SUPERVISOR","role":"Independent supervisor","pod":"01 · Command","x":555,"y":205,"color":"#e3b66d"},{"id":"DATA","role":"Market data intake","pod":"02 · Intelligence","x":195,"y":265,"color":"#79bfff"},{"id":"RESEARCHER","role":"Research hypothesis","pod":"02 · Intelligence","x":320,"y":310,"color":"#79bfff"},{"id":"TRUTH","role":"Adversarial evidence review","pod":"03 · Evidence lab","x":672,"y":261,"color":"#ad99f0"},{"id":"LIBRARIAN","role":"Source provenance","pod":"03 · Evidence lab","x":790,"y":306,"color":"#ad99f0"},{"id":"ANALYTICS","role":"Reproducible analysis","pod":"03 · Evidence lab","x":670,"y":351,"color":"#ad99f0"},{"id":"FINANCE","role":"Simulated treasury","pod":"04 · Independent risk","x":255,"y":413,"color":"#ffb77e"},{"id":"LEGAL","role":"Policy boundary check","pod":"04 · Independent risk","x":380,"y":458,"color":"#ffb77e"},{"id":"BACKEND","role":"Paper systems","pod":"05 · Delivery & audit","x":522,"y":438,"color":"#64e3bf"},{"id":"QA","role":"Receipt quality assurance","pod":"05 · Delivery & audit","x":647,"y":483,"color":"#64e3bf"},{"id":"SRE","role":"Reliability & recovery","pod":"05 · Delivery & audit","x":512,"y":528,"color":"#64e3bf"}],"events":[{"agent":"ROBBY","tick":"00:00","state":"reviewing","title":"Start synthetic session","detail":"A fixture run is queued for the five desks. No market adapter or account is connected.","evidence":"Fixed replay fixture · session scaffold","decision":"Proceed to source intake","id":"DEMO-001"},{"agent":"DATA","tick":"00:15","state":"blocked","title":"Market source unavailable","detail":"The simulated intake marks the feed unavailable; no quote, session calendar or price is fabricated.","evidence":"Fixture · missing-feed case","decision":"Block market-dependent actions","id":"DEMO-002"},{"agent":"LIBRARIAN","tick":"00:30","state":"reviewing","title":"Index reference materials","detail":"The reference source is a local synthetic fixture. No internet or market-data request was made.","evidence":"Fixture · source boundary","decision":"Retain synthetic provenance","id":"DEMO-003"},{"agent":"RESEARCHER","tick":"00:45","state":"waiting","title":"Research hypothesis held","detail":"The research desk may outline an experiment, but cannot make a ticker-specific recommendation without verified data.","evidence":"Fixture · hypothesis only","decision":"Wait for approved source","id":"DEMO-004"},{"agent":"ANALYTICS","tick":"01:00","state":"blocked","title":"Hold backtest","detail":"The analysis desk cannot compute a sample result without input series, costs, and a verified test window.","evidence":"Fixture · missing evaluation inputs","decision":"No metric published","id":"DEMO-005"},{"agent":"TRUTH","tick":"01:15","state":"reviewing","title":"Challenge unsupported claim","detail":"An independent review flags the absent input data and rejects any apparent portfolio performance.","evidence":"Fixture · adversarial review","decision":"No unsupported claim","id":"DEMO-006"},{"agent":"FINANCE","tick":"01:30","state":"reviewing","title":"Treasury stays uninitialized","detail":"No simulated ledger exists in this concept. Cash, exposure, and performance are therefore not available.","evidence":"Fixture · treasury boundary","decision":"No simulated allocation","id":"DEMO-007"},{"agent":"LEGAL","tick":"01:45","state":"reviewing","title":"Confirm operation boundary","detail":"The floor is a read-only design replay. No keys, orders, transfers or exchange connection are available.","evidence":"Fixture · capability boundary","decision":"Research only","id":"DEMO-008"},{"agent":"SUPERVISOR","tick":"02:00","state":"blocked","title":"Independent stop recorded","detail":"The supervisor refuses to advance an unverified market-dependent action. No order or execution was attempted.","evidence":"Fixture · no-action decision","decision":"No action","id":"DEMO-009"},{"agent":"BACKEND","tick":"02:15","state":"reviewing","title":"Project the event receipt","detail":"This screen reads the next fixed fixture event; it is not a live agent runtime or executed strategy.","evidence":"Fixture · UI projection","decision":"Record no-action state","id":"DEMO-010"},{"agent":"QA","tick":"02:30","state":"reviewing","title":"Check receipt consistency","detail":"The ordered sequence is replayable; the demo does not invent a trade, price, or performance metric.","evidence":"Fixture · receipt assertion","decision":"Verify replay only","id":"DEMO-011"},{"agent":"SRE","tick":"02:45","state":"idle","title":"Session safely paused","detail":"No pending external action. The viewer can replay the same events from the beginning.","evidence":"Fixture · terminal state","decision":"Review complete","id":"DEMO-012"}]}</script>
+<script>
+(() => {
+ "use strict";
+ const fixture=JSON.parse(document.getElementById("fixture").textContent);
+ const {roster,events}=fixture;
+ const $=id=>document.getElementById(id);
+ const byAgent=new Map(roster.map(a=>[a.id,a]));
+ let cursor=0,chosen=events[0].agent,timer=null;
+ const labels={reviewing:"Reviewing",blocked:"Blocked",waiting:"Waiting",idle:"Idle"};
+ const initials=name=>name==="ROBBY"?"RB":name.length<=3?name:name.slice(0,2);
+ function selectAgent(agent){if(!byAgent.has(agent))return;chosen=agent;render();}
+ function stop(){if(timer!==null){clearInterval(timer);timer=null;}render();}
+ function go(index,follow=true){cursor=Math.max(0,Math.min(events.length-1,Number(index)||0));if(follow)chosen=events[cursor].agent;if(cursor===events.length-1&&timer!==null){clearInterval(timer);timer=null;}render();}
+ function toggle(){if(timer!==null){stop();return;}if(cursor===events.length-1)go(0);timer=setInterval(()=>go(cursor+1),1900);render();}
+ const rosterButtons=new Map();
+ const mobilePicker=$("mobile-agent");mobilePicker.addEventListener("change",()=>selectAgent(mobilePicker.value));
+ for(const a of roster){
+  const option=document.createElement("option");option.value=a.id;option.textContent=a.id+" · "+a.role;mobilePicker.append(option);
+  const b=document.createElement("button");b.type="button";b.dataset.agent=a.id;b.style.setProperty("--agent",a.color);const light=document.createElement("i");light.className="dot";b.append(light,document.createTextNode(a.id));b.setAttribute("aria-label","Inspect "+a.id+", "+a.role);b.onclick=()=>selectAgent(a.id);$("roster-buttons").append(b);rosterButtons.set(a.id,b);
+ }
+ const jumpButtons=events.map((event,i)=>{const b=document.createElement("button");b.type="button";b.title=event.id+" · "+event.title;b.setAttribute("aria-label","Go to event "+(i+1)+": "+event.title);b.addEventListener("click",()=>{stop();go(i);});$("timeline").append(b);return b;});
+ const svgSeats=[...document.querySelectorAll(".seat")];for(const node of svgSeats){node.addEventListener("click",()=>selectAgent(node.dataset.agent));node.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();selectAgent(node.dataset.agent);}});}
+ function render(){
+  const current=events[cursor],agent=byAgent.get(chosen),last=events.slice(0,cursor+1).findLast(e=>e.agent===chosen),state=last?.state||"idle";
+  $("app").classList.toggle("playing",timer!==null);
+  $("detail-title").textContent=agent.id;mobilePicker.value=agent.id;$("agent-role").textContent=agent.role;$("agent-pod").textContent=agent.pod;$("avatar").textContent=initials(agent.id);$("avatar").style.color=agent.color;$("avatar").style.borderColor=agent.color;
+  $("agent-state").dataset.state=state;$("agent-state").textContent=labels[state]||"Idle";
+  $("event-title").textContent=last?.title||"Awaiting fixture event";
+  $("event-detail").textContent=last?.detail||"No event for this agent has been reached in the current replay. The desk has not performed a task.";
+  $("receipt-id").textContent=last?.id||"—";$("event-evidence").textContent=last?.evidence||"Not reached";$("event-decision").textContent=last?.decision||"No decision";$("event-tick").textContent=last?.tick||"—";
+  $("cursor-label").textContent=String(cursor+1).padStart(2,"0")+" / "+events.length+" · "+current.tick;
+  $("scrub").value=String(cursor);$("scrub").setAttribute("aria-valuetext","Event "+(cursor+1)+" of "+events.length+", "+current.title);$("prev").disabled=cursor===0;$("next").disabled=cursor===events.length-1;
+  $("play").textContent=timer===null?(cursor===events.length-1?"↺ Replay":"▶ Play"):"Ⅱ Pause";$("play").setAttribute("aria-label",timer===null?"Play fixture replay":"Pause fixture replay");
+  for(const a of roster){const selected=a.id===chosen;rosterButtons.get(a.id).setAttribute("aria-pressed",String(selected));}
+  for(const node of svgSeats){const e=events.slice(0,cursor+1).findLast(x=>x.agent===node.dataset.agent);node.classList.toggle("is-selected",node.dataset.agent===chosen);node.classList.toggle("is-active",node.dataset.agent===current.agent);node.classList.toggle("has-event",Boolean(e));node.dataset.state=e?.state||"idle";node.setAttribute("aria-pressed",String(node.dataset.agent===chosen));}
+  jumpButtons.forEach((b,i)=>{b.classList.toggle("reached",i<cursor);b.setAttribute("aria-current",String(i===cursor))});
+  $("feed-list").replaceChildren();const from=Math.max(0,cursor-2),to=Math.min(events.length,Math.max(cursor+1,3));
+  for(let i=from;i<to;i++){const e=events[i],li=document.createElement("li"),b=document.createElement("button"),time=document.createElement("time"),line=document.createElement("span"),strong=document.createElement("strong");li.setAttribute("aria-current",String(i===cursor));time.textContent=e.tick;strong.textContent=e.agent+": ";line.append(strong,document.createTextNode(i<=cursor?e.title:"Upcoming fixture event"));b.append(time,line);b.onclick=()=>{stop();go(i)};li.append(b);$("feed-list").append(li);}
+  $("announcement").textContent=agent.id+". "+(last?.title||"No event yet")+". Replay event "+(cursor+1)+" of "+events.length;
+ }
+ $("prev").onclick=()=>{stop();go(cursor-1)};$("next").onclick=()=>{stop();go(cursor+1)};$("reset").onclick=()=>{stop();go(0)};$("play").onclick=toggle;$("scrub").oninput=e=>{const target=Number(e.currentTarget.value);stop();go(target)};
+ render();
+})();
+</script>
+</body>
+</html>
