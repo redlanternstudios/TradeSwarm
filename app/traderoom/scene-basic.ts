@@ -1,5 +1,5 @@
 import {cameraLerp,clampZoom} from "./camera";
-import {agents,deskNames,positionFor,type AgentId,type Desk,type FloorEvent} from "./model";
+import {agents,deskNames,positionFor,poseFor,type AgentId,type Desk,type FloorEvent} from "./model";
 type V=[number,number,number];
 type M=Float32Array;
 type Mesh={buffer:WebGLBuffer;count:number};
@@ -94,7 +94,7 @@ export function createScene(canvas:HTMLCanvasElement){
  const desired=focus?deskMarkers[focus]:[0,.7,0] as V,targetAngle=angle+.13,targetWidth=(focus?8.5:17.1)*clampZoom(zoomScale),targetHeight=(focus?5.5:10.5)*clampZoom(zoomScale),key=[focus||"floor",targetAngle,targetWidth].join(":");if(key!==cameraKey){cameraStart={angle:cameraAngle,target:[...cameraTarget] as V,width:cameraWidth,height:cameraHeight};cameraKey=key}const t=reduceMotion?1:cameraProgress;cameraAngle=cameraLerp(cameraStart.angle,targetAngle,t);cameraTarget=cameraStart.target.map((v,i)=>cameraLerp(v,desired[i],t)) as V;cameraWidth=cameraLerp(cameraStart.width,targetWidth,t);cameraHeight=cameraLerp(cameraStart.height,targetHeight,t);const a=cameraAngle,aspect=width/height,target=cameraTarget,viewH=Math.max(cameraHeight,cameraWidth/aspect);
  vp=multiply(ortho(viewH*aspect,viewH),look([Math.sin(a)*24+target[0],13.8+target[1],Math.cos(a)*24+target[2]],target));gl.uniformMatrix4fv(vpLoc,false,vp);world.forEach(draw);
  const markers:Marker[]=Object.entries(deskMarkers).map(([id,p])=>{const [x,y]=project(p);return {id:id as Desk,kind:"desk",text:deskNames[id as Desk],x,y}});
- for(const agent of agents){if(!showDemoRoster)continue;const [x,z]=positionFor(agent,event,progress,reduceMotion);robot(x,z,selected===agent.id,event?.agent===agent.id&&!reduceMotion?progress:0);const [px,py]=project([x,1.47,z]);let markerY=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-markerY)<3.3))break;markerY+=3.6}markers.push({id:agent.id,kind:"agent",text:agent.label,x:px,y:markerY})}
+ for(const agent of agents){if(!showDemoRoster)continue;const [x,z]=positionFor(agent,event,progress,reduceMotion);robot(x,z,selected===agent.id,poseFor(agent,event,progress,reduceMotion)==="walk"?progress:0);const [px,py]=project([x,1.47,z]);let markerY=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-markerY)<3.3))break;markerY+=3.6}markers.push({id:agent.id,kind:"agent",text:agent.label,x:px,y:markerY})}
  return markers;
  },
  dispose(){buffers.forEach(b=>gl.deleteBuffer(b));gl.deleteProgram(pr);gl.deleteShader(vs);gl.deleteShader(fs)}

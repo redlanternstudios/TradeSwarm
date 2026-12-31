@@ -49,3 +49,7 @@
 .tr-world canvas{touch-action:none;cursor:grab}.tr-world canvas:active{cursor:grabbing}@media(max-width:760px){.tr-camera{flex-wrap:wrap;justify-content:flex-end;max-width:150px}.tr-camera button{min-width:44px}}
 
 .tr-asset-note{position:absolute;left:10px;top:44px;z-index:3;background:var(--tr-surface);border:1px solid var(--tr-border);border-radius:4px;padding:4px 7px;color:var(--tr-secondary);font-size:10px;pointer-events:none}
+
+.tr-fact strong{min-width:0;overflow-wrap:anywhere}.tr-fact span{flex-shrink:0;max-width:45%}
+
+.tr-marker.tr-agent.has-message{overflow:visible;z-index:12}.tr-marker.tr-agent.has-message .tr-bubble{white-space:normal;overflow-wrap:anywhere}

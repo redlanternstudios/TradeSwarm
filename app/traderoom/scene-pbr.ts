@@ -1,7 +1,7 @@
 import * as T from "three";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
-import {agents,deskNames,positionFor,type AgentId,type Desk,type FloorEvent} from "./model";
+import {agents,deskNames,positionFor,poseFor,type AgentId,type Desk,type FloorEvent} from "./model";
 import type {Marker} from "./scene-basic";
 import {landPolygons} from "./world-map";
 import {cameraLerp,clampZoom} from "./camera";
@@ -211,16 +211,18 @@ export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels){
  const deskSigns:Record<Desk,string>={intelligence:"GLOBAL INTELLIGENCE",equities:"STOCKS / EQUITIES",options:"OPTIONS",crypto:"CRYPTO",swarm:"SWARM",risk:"RISK REVIEW GATE",execution:"PAPER ORDERS",lab:"STRATEGY TESTING",reconciliation:"RECONCILIATION"};const observed:Record<string,number[]>={};
  for(const [id,p] of Object.entries(roomAnchors)){const sign=signAnchors[deskSigns[id as Desk]],pos=sign?sign.getWorldPosition(new T.Vector3()).toArray() as V:p;const [x,y]=project(pos);observed[deskSigns[id as Desk]]=[+x.toFixed(2),+y.toFixed(2)];markers.push({id:id as Desk,kind:"desk",text:deskNames[id as Desk],x,y})}
  canvas.dataset.plateAnchors=JSON.stringify(observed);
- for(const bot of bots){const a=bot.agent;bot.group.visible=showDemoRoster;if(!showDemoRoster)continue;const [x,z]=positionFor(a,event,progress,reduceMotion);const moving=event?.agent===a.id&&!!event.destination&&!reduceMotion&&progress>0&&progress<1;bot.group.position.set(x,0,z);bot.ring.visible=a.id===selected;
+ const activePoses:{agent:string;actorId?:string;pose:string;receiptId?:string;x:number;z:number}[]=[];
+ for(const bot of bots){const a=bot.agent;bot.group.visible=showDemoRoster;if(!showDemoRoster)continue;const [x,z]=positionFor(a,event,progress,reduceMotion);const pose=poseFor(a,event,progress,reduceMotion),moving=pose==="walk",handoff=pose==="handoff",calling=pose==="message";bot.group.position.set(x,0,z);bot.ring.visible=a.id===selected;if(pose!=="idle")activePoses.push({agent:a.id,actorId:event?.wireRef.actorId,pose,receiptId:event?.wireRef.receiptId,x:+x.toFixed(3),z:+z.toFixed(3)});
  // Idle demo desk occupants sit, not animate. Actual replay movement derives only from validated event.
- const seated=!moving&&["equities","options","crypto","intelligence","lab","reconciliation","risk","execution","swarm"].includes(a.desk);
- bot.group.rotation.y=seated?(a.desk==="swarm"?Math.atan2(-x,1.55-z):Math.PI+(a.desk==="equities"?.22:a.desk==="crypto"?-.22:a.desk==="risk"?-.35:a.desk==="execution"?-.22:a.desk==="lab"?.12:a.desk==="reconciliation"?-.12:0)):(moving?Math.atan2(event!.destination![0]-a.home[0],event!.destination![1]-a.home[1]):0);
- const elevation=a.desk==="intelligence"?.36:a.desk==="risk"?.20:0;bot.group.position.y=elevation+(seated?-.025:0);const body=bot.group.children[1];body.position.y=seated?-.04:0;
+ const seated=!moving&&!handoff&&["equities","options","crypto","intelligence","lab","reconciliation","risk","execution","swarm"].includes(a.desk);
+ bot.group.rotation.y=seated?(a.desk==="swarm"?Math.atan2(-x,1.55-z):Math.PI+(a.desk==="equities"?.22:a.desk==="crypto"?-.22:a.desk==="risk"?-.35:a.desk==="execution"?-.22:a.desk==="lab"?.12:a.desk==="reconciliation"?-.12:0)):(()=>{const from=positionFor(a,event,Math.max(0,progress-.015),false),to=positionFor(a,event,Math.min(1,progress+.015),false);const recipientId=event?.choreography?.kind==="handoff"?event.choreography.recipient:undefined,recipient=agents.find(v=>v.id===recipientId);return moving?Math.atan2(to[0]-from[0],to[1]-from[1]):handoff&&recipient?Math.atan2(recipient.home[0]-x,recipient.home[1]-z):0})();
+ const homeElevation=a.desk==="intelligence"?.36:a.desk==="risk"?.20:0,elevation=seated?homeElevation:homeElevation*Math.max(0,1-progress*12,1-(1-progress)*12);bot.group.position.y=elevation+(seated?-.025:0);const body=bot.group.children[1];body.position.y=seated?-.04:0;
  bot.legs.forEach((l,i)=>{l.rotation.x=seated?-1.25:moving?Math.sin(progress*Math.PI*8+(i?Math.PI:0))*.42:0});bot.shins.forEach((l,i)=>{l.rotation.x=seated?1.25:moving?Math.max(0,Math.sin(progress*Math.PI*8+(i?Math.PI:0)))*.40:0});
- bot.arms.forEach((a,i)=>{a.rotation.x=seated?-.35:moving?Math.sin(progress*Math.PI*8+(i?0:Math.PI))*.35:0});bot.forearms.forEach(a=>{a.rotation.x=seated?-1.05:-.13});
+ bot.arms.forEach((a,i)=>{a.rotation.x=calling&&i===1?-1.18:handoff&&i===1?-.85:seated?-.35:moving?Math.sin(progress*Math.PI*8+(i?0:Math.PI))*.35:0});bot.forearms.forEach((a,i)=>{a.rotation.x=calling&&i===1?-1.24:handoff&&i===1?-.75:seated?-1.05:-.13});bot.head.rotation.y=calling?.18:handoff?.20:0;
  const [rawX,py]=project([x,(seated?1.48:1.62)+elevation,z]);const px=rawX+(a.desk==="options"?5.4:0);let my=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-my)<3.3))break;my+=3.6}markers.push({id:a.id,kind:"agent",text:a.label,x:px,y:my});
  }
- const poseKey=[showDemoRoster,event?.destination?event.id:"static",event?.destination?progress.toFixed(1):"0"].join(":");renderer.shadowMap.needsUpdate=shadowOnce||lastPose!==poseKey;lastPose=poseKey;shadowOnce=false;
+ canvas.dataset.replayMotion=JSON.stringify(activePoses);
+ const poseKey=[showDemoRoster,event?.destination||event?.choreography?event.id:"static",event?.destination||event?.choreography?progress.toFixed(1):"0"].join(":");renderer.shadowMap.needsUpdate=shadowOnce||lastPose!==poseKey;lastPose=poseKey;shadowOnce=false;
  renderer.render(scene,camera);canvas.dataset.renderer="three-pbr";canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.cpuRenderMs=String(Math.round(performance.now()-renderStarted));canvas.dataset.cameraPosition=camera.position.toArray().map(v=>v.toFixed(5)).join(",");return markers;
  }
  return {render,portrait,dispose(){root.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose()}});geom.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose()}};

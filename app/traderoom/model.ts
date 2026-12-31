@@ -20,7 +20,7 @@ export const agents:readonly FloorAgent[] = [
 ];
 export function findAgentRoute(route?:string){return agents.find(a=>a.routeKey===route||a.id===route)}
 export function roleLabel(canonicalRole:string){return agents.find(a=>a.canonicalRole===canonicalRole)?.name||"Unverified work role"}
-export type FloorEvent={ id:string;wireRef:{eventId:string;runId:string;sequence:number;eventType:string;agentRole:string;occurredAt:string;status:string;failureReason?:string;receiptId?:string;correlationId?:string};agent:AgentId;tick:string;kind:"note"|"review"|"block"|"receipt";title:string;why:string;next:string;source:string;destination?:[number,number];facts:readonly {label:string;value:string}[] };
+export type FloorEvent={ id:string;wireRef:{eventId:string;runId:string;sequence:number;eventType:string;agentRole:string;occurredAt:string;status:string;failureReason?:string;receiptId?:string;correlationId?:string;causationId?:string;actorId?:string;payloadVersion?:2;evidenceRefs?:readonly string[];evidenceSha256?:string};agent:AgentId;tick:string;kind:"note"|"review"|"block"|"receipt";title:string;why:string;next:string;source:string;destination?:[number,number];message?:{id:string;sender:AgentId;recipient:AgentId;phase:"sent"|"received";text:string;receiptId:string};choreography?:{kind:"message";receiptId:string}|{kind:"handoff";receiptId:string;waypoints:readonly [number,number][];recipient:AgentId};facts:readonly {label:string;value:string}[] };
 const source="Synthetic UI fixture · not market data";
 export const demoRiskEvidence={eventId:"00000000-0000-4000-8000-000000000003",receiptId:"DEMO-R-002",candidateId:"DEMO-002",estimatedLossCents:2500,policyLimitCents:1000,currency:"USD",orderPlaced:false,reason:"RISK_LIMIT_EXCEEDED"} as const;
 const demoMoney=(cents:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:demoRiskEvidence.currency,maximumFractionDigits:0}).format(cents/100);
@@ -56,13 +56,32 @@ export function answerFounderQuestion(feed:Feed,agent:AgentId,cursor:number,ques
  if(feed.kind==="unavailable")return question===1?"No verified money or exposure data is connected. Risk cannot be determined.":"No verified evidence is connected. This question cannot be answered.";
  if(question===0)return agentEvent(feed,agent,cursor)?.title||"No recorded work for this role has been reached.";
  if(question===1)return "This is a synthetic demo. There is no connected money or order access, and no real exposure can be determined.";
- return agentEvent(feed,"sentinel",cursor)?.why||"No risk-block example has been reached at this replay point.";
+ return feed.events.slice(0,cursor+1).findLast(e=>e.agent==="sentinel"&&e.kind==="block")?.why||"No risk-block example has been reached at this replay point.";
 }
 export function agentEvent(feed:Feed,agent:AgentId,cursor:number){return feed.events.slice(0,cursor+1).findLast(e=>e.agent===agent)}
 export function positionFor(agent:FloorAgent,event:FloorEvent|undefined,progress:number,reduceMotion:boolean):[number,number]{
- if(reduceMotion||event?.agent!==agent.id||!event.destination)return agent.home;
+ if(reduceMotion||event?.agent!==agent.id)return agent.home;
+ if(event.choreography?.kind==="handoff"&&event.wireRef.eventType==="task.handoff"&&event.choreography.receiptId===event.wireRef.receiptId){
+  const path=[agent.home,...event.choreography.waypoints];const p=Math.max(0,Math.min(1,progress));if(p===0||p===1)return agent.home;if(p>=.45&&p<=.65)return path[path.length-1];
+  const ratio=p<.45?p/.45:p<=.65?1:(1-p)/.35,lengths=path.slice(1).map((v,i)=>Math.hypot(v[0]-path[i][0],v[1]-path[i][1])),total=lengths.reduce((a,b)=>a+b,0);let left=total*ratio;
+  for(let i=0;i<lengths.length;i++){if(left<=lengths[i]||i===lengths.length-1){const q=Math.max(0,Math.min(1,left/(lengths[i]||1)));return [path[i][0]+(path[i+1][0]-path[i][0])*q,path[i][1]+(path[i+1][1]-path[i][1])*q]}left-=lengths[i]}return agent.home;
+ }
+ if(!event.destination)return agent.home;
  const p=Math.max(0,Math.min(1,progress));if(p===0||p===1)return agent.home;if(p>=.4&&p<=.7)return event.destination;const t=p<.4?p/.4:(1-p)/.3,s=t*t*(3-2*t);
  return [agent.home[0]+(event.destination[0]-agent.home[0])*s,agent.home[1]+(event.destination[1]-agent.home[1])*s];
 }
-export function statusText(event:FloorEvent|undefined){return !event?"No recorded demo work":event.kind==="block"?"Blocked · no paper order":event.kind==="receipt"?"Demo record received":event.kind==="review"?"Demo evidence review":"Demo research note"}
+/** Bound progression per rendered frame so a slow device cannot skip the receipt gesture interval. */
+export function advanceReplayProgress(previous:number,elapsedMs:number,durationMs=6000):number{
+ if(!Number.isFinite(previous)||!Number.isFinite(elapsedMs)||!Number.isFinite(durationMs)||durationMs<=0)return 0;
+ const p=Math.max(0,Math.min(1,previous));return Math.min(1,p+Math.min(.10,Math.max(0,elapsedMs)/durationMs));
+}
+export function poseFor(agent:FloorAgent,event:FloorEvent|undefined,progress:number,reduceMotion:boolean):"idle"|"walk"|"handoff"|"message"{
+ if(reduceMotion||event?.agent!==agent.id||progress<=0||progress>=1)return "idle";
+ if(event.choreography?.receiptId===event.wireRef.receiptId){
+  if(event.choreography?.kind==="message"&&event.message&&event.message.receiptId===event.wireRef.receiptId&&["message.sent","message.received"].includes(event.wireRef.eventType))return progress>.12&&progress<.88?"message":"idle";
+  if(event.choreography?.kind==="handoff"&&event.wireRef.eventType==="task.handoff")return progress>=.45&&progress<=.65?"handoff":"walk";
+ }
+ return event.destination?"walk":"idle";
+}
+export function statusText(event:FloorEvent|undefined){if(event?.message)return event.message.phase==="sent"?"Demo message sent":"Demo message received";if(event?.choreography?.kind==="handoff")return "Demo handoff receipt";if(event?.wireRef.eventType==="run.state")return "Fixture run-state receipt";if(event?.wireRef.eventType==="risk.passed")return "Fixture risk PASS";if(event?.wireRef.eventType==="intent.claimed")return "Virtual claim receipt";if(event?.wireRef.eventType==="paper_fill.recorded")return "Synthetic fill receipt";if(event?.wireRef.eventType.startsWith("strategy."))return "Fixture strategy receipt";return !event?"No recorded demo work":event.kind==="block"?"Blocked · no paper order":event.kind==="receipt"?"Demo record received":event.kind==="review"?"Demo evidence review":"Demo research note"}
 
