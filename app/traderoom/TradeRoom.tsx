@@ -4,13 +4,14 @@ import Link from "next/link";
 import {Activity,ArrowLeft,ArrowRight,Banknote,BookOpen,ChevronDown,ChevronRight,CircleHelp,Clock,Compass,FileCheck2,FlaskConical,Globe2,Grid2X2,Layers3,Maximize2,Minus,Plus,Pause,Play,RotateCcw,ShieldCheck,SlidersHorizontal,Users,WalletCards} from "lucide-react";
 import {agents,deskNames,unavailableFeed,agentEvent,statusText,resolveTradeRoomRoute,answerFounderQuestion,advanceReplayProgress,type FounderQuestion,type AgentId,type Desk,type Mode,type FloorEvent,type Feed} from "./model";
 import {createScene,type Marker} from "./scene";
-import {v2DemoFeed,V2_INITIAL_CURSOR,fixturePrincipal,staleReplayFeed} from "./replay-v2";
+import {V2_INITIAL_CURSOR,fixturePrincipal,staleReplayFeed} from "./replay-v2";
+import {POLL_MS,TIMEOUT_MS,STALE_MS,replayNonce,requestReplaySnapshot} from "./replay-transport";
 import {clampZoom} from "./camera";
 import "./traderoom.css";
 const NAV=[["floor","Floor",Grid2X2],["desks","Desks",Users],["research","Research",Globe2],["decisions","Decisions",ShieldCheck],["ledger","Money records",WalletCards],["lab","Strategy tests",FlaskConical],["receipts","Receipts",FileCheck2],["ops","System health",SlidersHorizontal]] as const;
 const modes:Mode[]=["RoryWords","Analyst","Engineering"];
 const desks=Object.keys(deskNames) as Desk[];
-const validatedDemoFeed=v2DemoFeed;
+
 const REPLAY_STEP_MS=6000;
 function Floor({selected,onSelect,focus,onFocus,event,cursor,playing,showDemoRoster,onPortrait,onReplayStepComplete}:{selected:AgentId;onSelect:(a:AgentId)=>void;focus?:Desk;onFocus:(d?:Desk)=>void;event?:FloorEvent;cursor:number;playing:boolean;showDemoRoster:boolean;onPortrait:(p?:string)=>void;onReplayStepComplete:(eventId:string)=>void}){
  const canvas=useRef<HTMLCanvasElement>(null),labels=useRef<HTMLDivElement>(null),lastCamera=useRef<{angle:number;focus?:Desk;zoom:number}>({angle:0,zoom:1}),pointers=useRef(new Map<number,{x:number;y:number}>()),lastPinch=useRef(0);
@@ -66,7 +67,35 @@ export default function TradeRoom({segments}:{segments:string[]}){
  const initialAgent=route.valid&&route.agent?route.agent.id:"oracle";
  const initialDesk=route.valid?route.desk:undefined;
  const [selected,setSelected]=useState<AgentId>(initialAgent),[focus,setFocus]=useState<Desk|undefined>(initialDesk),[mode,setMode]=useState<Mode>("RoryWords"),[cursor,setCursor]=useState(V2_INITIAL_CURSOR),[playing,setPlaying]=useState(false),[dataView,setDataView]=useState<"demo"|"held"|"stale">("demo"),[question,setQuestion]=useState<FounderQuestion|null>(null),[portrait,setPortrait]=useState<string>(),[motionNotice,setMotionNotice]=useState(false);
- const feed:Feed=dataView==="demo"?validatedDemoFeed:dataView==="stale"?staleReplayFeed:unavailableFeed,event=feed.events[cursor];const actualDemo=feed.kind==="demo";const active=tab==="floor"||tab==="desks"&&!!initialDesk;
+ const [transportFeed,setTransportFeed]=useState<Feed>(unavailableFeed),[transportStatus,setTransportStatus]=useState<"connecting"|"connected"|"held">("connecting");
+ const freshAt=useRef(0);
+ useEffect(()=>{
+  if(dataView!=="demo"){setTransportFeed(unavailableFeed);setTransportStatus("held");return}
+  let active=true,controller:AbortController|undefined,poll:number|undefined,expiry:number|undefined,requestId=0;
+  const hold=()=>{if(!active)return;freshAt.current=0;setTransportFeed(unavailableFeed);setTransportStatus("held");setPlaying(false);setMotionNotice(false);setCursor(V2_INITIAL_CURSOR);setQuestion(null)};
+  const disconnect=()=>{requestId++;controller?.abort();hold()};
+  const pull=async()=>{
+   if(!active||!navigator.onLine)return;const id=++requestId;controller?.abort();const request=new AbortController();controller=request;
+   const timeout=window.setTimeout(()=>{if(active&&id===requestId){request.abort();hold()}},TIMEOUT_MS);
+   try{
+    const next=await requestReplaySnapshot(fetch,replayNonce(),request.signal);
+    if(!active||id!==requestId)return;
+    if(!next||request.signal.aborted){hold();return}
+    freshAt.current=performance.now();
+    // Keep the validated feed identity while polling so in-progress real
+    // rendered gestures aren't restarted by identical snapshot refreshes.
+    setTransportFeed(old=>old.kind==="demo"?old:next);setTransportStatus("connected");
+   }catch{if(active&&id===requestId)hold()}finally{clearTimeout(timeout)}
+  };
+  const reconnect=()=>{hold();setTransportStatus("connecting");void pull()};
+  setTransportStatus("connecting");void pull();
+  poll=window.setInterval(()=>void pull(),POLL_MS);
+  expiry=window.setInterval(()=>{if(freshAt.current&&performance.now()-freshAt.current>STALE_MS){disconnect()}},1000);
+  const visibility=()=>{if(document.visibilityState==="visible"&&(!freshAt.current||performance.now()-freshAt.current>STALE_MS)){disconnect();void pull()}};
+  window.addEventListener("offline",disconnect);window.addEventListener("online",reconnect);document.addEventListener("visibilitychange",visibility);
+  return()=>{active=false;requestId++;controller?.abort();clearInterval(poll);clearInterval(expiry);window.removeEventListener("offline",disconnect);window.removeEventListener("online",reconnect);document.removeEventListener("visibilitychange",visibility);freshAt.current=0};
+ },[dataView]);
+ const feed:Feed=dataView==="demo"?transportFeed:dataView==="stale"?staleReplayFeed:unavailableFeed,event=feed.events[cursor];const actualDemo=feed.kind==="demo";const active=tab==="floor"||tab==="desks"&&!!initialDesk;
  const answer=question===null?null:answerFounderQuestion(feed,selected,cursor,question);
  useEffect(()=>{setSelected(initialAgent);setFocus(initialDesk)},[initialAgent,initialDesk]);
  const completeReplayStep=useCallback((id:string)=>{if(!playing||event?.id!==id)return;setMotionNotice(false);if(cursor>=feed.events.length-1){setPlaying(false);return}setCursor(c=>c===cursor?c+1:c)},[playing,event?.id,cursor,feed.events.length]);
@@ -75,13 +104,13 @@ export default function TradeRoom({segments}:{segments:string[]}){
  function go(n:number){setPlaying(false);setMotionNotice(false);const bounded=Math.max(0,Math.min(feed.events.length-1,n));setCursor(bounded);const next=feed.events[bounded];if(next)setSelected(next.agent)}
  if(!route.valid)return <div className="tr-app"><main className="tr-page"><h1>TradeRoom page not found</h1><p>No agent or evidence is shown for this route.</p><Link href="/traderoom" className="tr-outline">Return to the trading floor</Link></main></div>;
  return <div className="tr-app">
- <header className="tr-header"><Link href="/traderoom" className="tr-brand"><img src="/images/tradeswarm-logo.jpg" alt="TradeSwarm"/><div><strong>TradeRoom</strong><span>A RedLantern Studios product</span></div></Link><div className="tr-market"><span><Clock size={14}/> Stocks <b>Unavailable</b></span><span><Clock size={14}/> Options <b>Unavailable</b></span><span><Globe2 size={14}/> Crypto <b>Unavailable</b></span></div><div className="tr-header-end"><span className="tr-status"><i/> PAPER PILOT HELD</span><span className="tr-capital">Paper capital: unavailable</span><select aria-label="Data view" value={dataView} onChange={e=>{const value=e.target.value as "demo"|"held"|"stale";setPlaying(false);setMotionNotice(false);setCursor(value==="demo"?V2_INITIAL_CURSOR:0);setDataView(value);if(value==="demo")setSelected("oracle")}}><option value="demo">DEMO REPLAY</option><option value="held">BACKEND UNAVAILABLE</option><option value="stale">STALE FEED EXAMPLE</option></select></div></header>
+ <header className="tr-header"><Link href="/traderoom" className="tr-brand"><img src="/images/tradeswarm-logo.jpg" alt="TradeSwarm"/><div><strong>TradeRoom</strong><span>A RedLantern Studios product</span></div></Link><div className="tr-market"><span><Clock size={14}/> Stocks <b>Unavailable</b></span><span><Clock size={14}/> Options <b>Unavailable</b></span><span><Globe2 size={14}/> Crypto <b>Unavailable</b></span></div><div className="tr-header-end"><span className="tr-status"><i/> PAPER PILOT HELD</span><span className="tr-capital">Paper capital: unavailable</span><select aria-label="Data view" value={dataView} onChange={e=>{const value=e.target.value as "demo"|"held"|"stale";setPlaying(false);setMotionNotice(false);setCursor(value==="demo"?V2_INITIAL_CURSOR:0);setDataView(value);if(value==="demo"){setTransportFeed(unavailableFeed);setTransportStatus("connecting");setSelected("oracle")}}}><option value="demo">DEMO REPLAY</option><option value="held">BACKEND UNAVAILABLE</option><option value="stale">STALE FEED EXAMPLE</option></select></div></header>
  <div className="tr-shell"><nav className="tr-nav" aria-label="TradeRoom navigation"><span className="tr-nav-caption">WORKSPACE</span>{NAV.map(([id,name,Icon])=><Link key={id} href={"/traderoom"+(id==="floor"?"":"/"+id)} className={tab===id?"active":""} aria-current={tab===id?"page":undefined}><Icon size={20}/>{name}</Link>)}<div className="tr-nav-end"><Layers3 size={18}/>V2 · fixture</div></nav>
  <main className={"tr-main"+(active?" tr-floor-main":"")}><div className="tr-brief"><div><span className="tr-eyebrow"><i/> {actualDemo?"ILLUSTRATIVE REPLAY":dataView==="stale"?"STALE EXAMPLE · HELD":"FEED NOT CONNECTED"}</span><h2>{actualDemo?"Synthetic event replay.":dataView==="stale"?"Prior events withheld.":"No validated event feed."}</h2><p>{actualDemo?"No live market data; no orders.":"No reached events or money data. No orders are enabled."}</p></div><div className="tr-modes" aria-label="Explanation level">{modes.map(m=><button key={m} onClick={()=>setMode(m)} className={mode===m?"active":""} aria-pressed={mode===m}>{m}</button>)}</div></div>
  {active?<Floor selected={selected} focus={focus} onFocus={setFocus} onSelect={setSelected} event={event} cursor={cursor} playing={playing} showDemoRoster={actualDemo} onPortrait={setPortrait} onReplayStepComplete={completeReplayStep}/>:<Records kind={tab} feed={feed} cursor={cursor} selected={selected} mode={mode}/>}
 
  </main><Inspector selected={selected} feed={feed} cursor={cursor} mode={mode} portrait={portrait}> <section className="tr-questions"><span className="tr-eyebrow">ASK IN PLAIN ENGLISH</span><div>{["What is happening?","Is my money at risk?","Why did risk stop it?"].map((q,i)=><button key={q} onClick={()=>setQuestion(i as FounderQuestion)}>{q}<ChevronRight size={14}/></button>)}</div>{answer&&<p role="status">{answer}</p>}</section></Inspector></div>
- <footer className="tr-ticker"><div className="tr-ticker-status"><Activity size={17}/><div><span>REPLAY ONLY</span><strong>{actualDemo?"DEMO · no live data":dataView==="stale"?"STALE EXAMPLE · HELD":"UNAVAILABLE"}</strong></div></div><div className="tr-ticker-event"><small>{event?.tick||"—"} · {event?.id||"No event"}</small><strong>{event?.title||"Awaiting verified backend"}</strong>{motionNotice&&<small role="status">3D rendering paused · play again to retry this receipt</small>}</div><div className="tr-replay"><button aria-label="Reset replay" onClick={()=>go(0)} disabled={!actualDemo}><RotateCcw size={16}/></button><button aria-label="Previous event" disabled={!actualDemo||cursor===0} onClick={()=>go(cursor-1)}><ArrowLeft size={16}/></button><button aria-label={playing?"Pause replay":"Play replay"} disabled={!actualDemo} onClick={()=>{setMotionNotice(false);if(!playing&&cursor===feed.events.length-1)setCursor(0);setPlaying(!playing)}}>{playing?<Pause size={17}/>:<Play size={17}/>}</button><button aria-label="Next event" disabled={!actualDemo||cursor>=feed.events.length-1} onClick={()=>go(cursor+1)}><ArrowRight size={16}/></button><input aria-label="Replay event" type="range" min={0} max={Math.max(0,feed.events.length-1)} value={cursor} disabled={!actualDemo} onChange={e=>go(+e.target.value)}/><span>{actualDemo?cursor+1:0}/{feed.events.length}</span></div><div className="tr-paper-controls" aria-label="Paper execution controls unavailable"><button disabled title="No paper execution service is connected">Pause paper orders</button><button disabled title="No paper execution service is connected">Stop paper orders</button></div></footer>
+ <footer className="tr-ticker"><div className="tr-ticker-status"><Activity size={17}/><div><span>REPLAY ONLY</span><strong>{actualDemo?"DEMO · server snapshot":dataView==="stale"?"STALE EXAMPLE · HELD":dataView==="demo"&&transportStatus==="connecting"?"DEMO · connecting":"UNAVAILABLE · HELD"}</strong></div></div><div className="tr-ticker-event"><small>{event?.tick||"—"} · {event?.id||"No event"}</small><strong>{event?.title||(dataView==="demo"&&transportStatus==="connecting"?"Loading synthetic server snapshot":"No validated snapshot · held")}</strong>{motionNotice&&<small role="status">3D rendering paused · play again to retry this receipt</small>}</div><div className="tr-replay"><button aria-label="Reset replay" onClick={()=>go(0)} disabled={!actualDemo}><RotateCcw size={16}/></button><button aria-label="Previous event" disabled={!actualDemo||cursor===0} onClick={()=>go(cursor-1)}><ArrowLeft size={16}/></button><button aria-label={playing?"Pause replay":"Play replay"} disabled={!actualDemo} onClick={()=>{setMotionNotice(false);if(!playing&&cursor===feed.events.length-1)setCursor(0);setPlaying(!playing)}}>{playing?<Pause size={17}/>:<Play size={17}/>}</button><button aria-label="Next event" disabled={!actualDemo||cursor>=feed.events.length-1} onClick={()=>go(cursor+1)}><ArrowRight size={16}/></button><input aria-label="Replay event" type="range" min={0} max={Math.max(0,feed.events.length-1)} value={cursor} disabled={!actualDemo} onChange={e=>go(+e.target.value)}/><span>{actualDemo?cursor+1:0}/{feed.events.length}</span></div><div className="tr-paper-controls" aria-label="Paper execution controls unavailable"><button disabled title="No paper execution service is connected">Pause paper orders</button><button disabled title="No paper execution service is connected">Stop paper orders</button></div></footer>
  </div>
 }
 
