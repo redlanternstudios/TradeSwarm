@@ -6,6 +6,7 @@ import type {Marker} from "./scene-basic";
 import {landPolygons} from "./world-map";
 import {cameraLerp,clampZoom} from "./camera";
 import type {RoomModels} from "./assets";
+import architectureLayout from "./assets/architecture-layout.json";
 type V=[number,number,number]; type Point=[number,number];
 type RenderArgs={angle?:number;focus?:Desk;selected:AgentId;event?:FloorEvent;progress?:number;reduceMotion?:boolean;showDemoRoster?:boolean;zoomScale?:number;cameraProgress?:number};
 const P={stone:0x92918b,stoneLight:0x92958d,stoneDark:0x4b5150,forest:0x103b2c,forestDeep:0x10251d,green:0x285440,wood:0xa7a293,gold:0xb98b40,light:0xffcf78,cream:0xede5d4,black:0x141c1b,visor:0x071711,screen:0x0f211d};
@@ -41,11 +42,11 @@ function screenTexture(kind:"world"|"data"|"risk"|"ledger"|"lab"|"source"|"termi
  })}
 export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:"high-performance"});
- renderer.setPixelRatio(Math.min(1.25,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,110),root=new T.Group();scene.add(root);canvas.dataset.authoredAssets=models?"robot-workstation-library":"procedural-fallback";
+ renderer.setPixelRatio(Math.min(canvas.clientWidth<650?1:1.25,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,110),root=new T.Group();scene.add(root);const shell=models?.architecture;canvas.dataset.authoredAssets=shell?"robot-workstation-library-architecture":models?"robot-workstation-library":"procedural-fallback";if(shell)root.add(shell.clone(true));
  const geom=new Map<string,T.BufferGeometry>(),materials=new Set<T.Material>(),textures=new Set<T.Texture>();
  const keep=<M extends T.Material>(m:M)=>{materials.add(m);return m};const tex=(t:T.Texture)=>{textures.add(t);return t};
- if(models)for(const model of Object.values(models))model.traverse(o=>{if(o instanceof T.Mesh){for(const m of Array.isArray(o.material)?o.material:[o.material]){materials.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v)}}});
+ if(models)for(const model of Object.values(models))model?.traverse(o=>{if(o instanceof T.Mesh){for(const m of Array.isArray(o.material)?o.material:[o.material]){materials.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v)}}});
  const stone=keep(new T.MeshStandardMaterial({color:0xadb3b5,map:tex(stoneTexture()),bumpMap:tex(surfaceBump()),bumpScale:.023,roughness:.75}));
  const stoneDark=keep(mat(P.stoneDark,.82)),cap=keep(mat(P.stoneLight,.57)),forest=keep(new T.MeshStandardMaterial({color:0xc1d5b9,map:tex(materialTexture("#16412f",.11)),roughness:.64}));
  const dark=keep(mat(P.forestDeep,.74)),wood=keep(new T.MeshStandardMaterial({color:0xc3c5bd,map:tex(materialTexture("#717571",.14)),bumpMap:tex(surfaceBump()),bumpScale:.008,roughness:.62})),black=keep(mat(P.black,.45)),gold=keep(mat(P.gold,.34,.6));
@@ -54,6 +55,7 @@ export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels){
  const contactMap=tex(canvasTexture(128,128,c=>{const g=c.createRadialGradient(64,64,4,64,64,64);g.addColorStop(0,"rgba(0,0,0,.48)");g.addColorStop(.48,"rgba(0,0,0,.27)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(0,0,128,128)}));
  const contactMat=keep(new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false,opacity:.80}));const keyboardMat=keep(new T.MeshStandardMaterial({map:tex(canvasTexture(256,96,c=>{c.fillStyle="#13191a";c.fillRect(0,0,256,96);for(let row=0;row<4;row++)for(let col=0;col<12;col++){const x=7+col*20,y=5+row*21;c.fillStyle="#343c3d";c.fillRect(x,y,17,17);c.fillStyle="#5d6866";c.fillRect(x+2,y+2,13,2)}c.fillStyle="#485252";c.fillRect(62,87,132,5)})),roughness:.67}));
  const tile=keep(new T.MeshStandardMaterial({map:tex(tiledTexture()),roughness:.66}));
+ if(shell){const grain=tex(surfaceBump());grain.wrapS=grain.wrapT=T.RepeatWrapping;for(const m of materials)if(m instanceof T.MeshStandardMaterial&&/ashlar|stone cap|floor stone|structural stone|stone grout/i.test(m.name)){m.bumpMap=grain;m.bumpScale=.018;m.needsUpdate=true}}
  const carpet=keep(new T.MeshStandardMaterial({color:0xd8e0c8,map:tex(materialTexture("#1c4a37",.15)),roughness:1}));
  const glass=keep(new T.MeshPhysicalMaterial({color:0x88b99c,transparent:true,opacity:.14,roughness:.11,metalness:.12,depthWrite:false}));
  const cream=keep(mat(P.cream,.34,.12)),robotGold=keep(mat(0xbd944d,.29,.53)),visor=keep(mat(0x061411,.12,.42)),joint=keep(mat(0x252a28,.55,.22)),eye=keep(new T.MeshStandardMaterial({color:0xaafbd1,emissive:0x49efaa,emissiveIntensity:2.4,roughness:.2}));
@@ -76,13 +78,15 @@ export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels){
  function segment(a:Point,b:Point,m:T.Material,y:number,w:number,h:number,parent:T.Object3D=root,bevel=.015){const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);const v=box(parent,m,(a[0]+b[0])/2,y,(a[1]+b[1])/2,l,h,w,bevel,false);v.rotation.y=-Math.atan2(dz,dx);return v}
  function contact(parent:T.Object3D,x:number,z:number,w:number,d:number){const m=mesh(parent,cached("contact:"+w+":"+d,()=>new T.PlaneGeometry(w,d)),contactMat,x,.064,z,false);m.rotation.x=-Math.PI/2;m.receiveShadow=false}
  function pathway(points:Point[]){shape(points,.061,carpet);for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];segment(a,b,gold,.074,.11,.04);segment(a,b,lamp,.102,.052,.021);segment(a,b,glow,.112,.23,.005)}}
+ const signAnchors:Record<string,T.Object3D>={};let panelIndex=0;
  function panel(name:string,a:Point,b:Point,h=2.5,sub?:string,side=false){
+  const expected=architectureLayout.panels[panelIndex++];if(!expected||expected.name!==name||expected.side!==side||Math.abs(expected.height-h)>1e-5||[...a,...b].some((v,i)=>Math.abs(v-[...expected.a,...expected.b][i])>1e-5))throw Error("Authored shell layout mismatch at panel "+panelIndex);
   const [ax,az]=a,[bx,bz]=b,l=Math.hypot(bx-ax,bz-az);const group=new T.Group();group.position.set((ax+bx)/2,0,(az+bz)/2);group.rotation.y=-Math.atan2(bz-az,bx-ax);root.add(group);
-  box(group,stoneDark,0,h/2,0,l,h,.25,.05);box(group,forest,0,h*.53,.14,l-.24,h*.82,.09,.025);
+  if(!shell){box(group,stoneDark,0,h/2,0,l,h,.25,.05);box(group,forest,0,h*.53,.14,l-.24,h*.82,.09,.025);
   box(group,stone,0,h+.04,0,l+.15,.16,.38,.045);box(group,dark,0,.15,.18,l,.3,.11,.03);box(group,gold,0,.31,.24,l-.25,.016,.024,.005);box(group,gold,0,h-.10,.25,l-.13,.052,.04,.012);box(group,lamp,0,h-.20,.257,l-.35,.032,.035,.008);
   for(const v of [-.5,.5]){for(const yy of [h*.19,h*.38,h*.59]){box(group,stoneDark,v*l*.48,yy,.196,Math.max(.06,l*.46),.013,.026,.003,false)}}
   for(const x of [-l/2+.08,l/2-.08]){box(group,stone,x,h/2,.11,.18,h,.36,.025);for(const yy of [h*.26,h*.52,h*.76])box(group,stoneDark,x,yy,.302,.18,.022,.027,.005,false);box(group,lamp,x+(x<0?.11:-.11),h*.53,.31,.041,h*.45,.035,.008)}
-  if(!side){const border=box(group,dark,0,h-.43,.215,l-.42,.55,.1,.04);box(group,forest,0,h-.77,.26,l-.55,.065,.02,.007,false);box(group,gold,0,h-.76,.285,l-.84,.017,.017,.004,false);void border;const t=tex(labelTexture(name,sub,(l-.51)/.47));const m=keep(new T.MeshBasicMaterial({map:t}));const p=mesh(group,new T.PlaneGeometry(l-.51,.47),m,0,h-.43,.28,false);geom.set("label:"+geom.size,p.geometry)}
+  }if(!side){if(!shell){box(group,dark,0,h-.43,.215,l-.42,.55,.1,.04);box(group,forest,0,h-.77,.26,l-.55,.065,.02,.007,false);box(group,gold,0,h-.76,.285,l-.84,.017,.017,.004,false)}const t=tex(labelTexture(name,sub,(l-.51)/.47));const m=keep(new T.MeshBasicMaterial({map:t}));const p=mesh(group,new T.PlaneGeometry(l-.51,.47),m,0,h-.43,.28,false);geom.set("label:"+geom.size,p.geometry);signAnchors[name]=p}
   return group;
  }
  const screenMats=new Map<string,T.Material>();
@@ -103,7 +107,7 @@ export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels){
  for(const xx of [-w*.25,w*.25]){box(g,black,xx,.96,-.22,.055,.21,.055,.012);box(g,black,xx,.875,-.20,.16,.04,.105,.012);display(g,xx,1.17,-.23,.60,.36,"terminal")}
  box(g,stoneDark,w*.38,.89,.24,.1,.035,.15,.02);return g}
  // Warm tiled platform and layered brass cutaway edge, deliberately subordinate to the room.
- box(root,stoneDark,0,-.23,.48,15.4,.43,13.80,.09);box(root,gold,0,-.06,.48,15.32,.067,13.72,.025);box(root,tile,0,.003,.48,15.18,.08,13.58,.04,false);
+ if(!shell){box(root,stoneDark,0,-.23,.48,15.4,.43,13.80,.09);box(root,gold,0,-.06,.48,15.32,.067,13.72,.025);box(root,tile,0,.003,.48,15.18,.08,13.58,.04,false);
  // Dark architectural perimeter behind the raised room, visible in the cutaway.
  box(root,stoneDark,0,1.62,-6.54,15.15,3.30,.19,.035);
  box(root,dark,0,1.7,-6.39,15.1,3.05,.10,.02);
@@ -112,49 +116,48 @@ export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels){
  for(const side of [-1,1]){const g=new T.Group();g.position.set(side*7.51,0,-3.4);root.add(g);box(g,stoneDark,0,1.5,0,.16,2.94,6.0,.015);for(let i=0;i<4;i++){const z=-2.8+i*1.49;box(g,black,-side*.1,1.75,z,.035,2.21,1.24,.015,false);box(g,stone,-side*.09,1.2,z+1.34,.12,2.40,.18,.022);box(g,lamp,-side*.17,1.51,z+.61,.027,.03,1.10,.006)}}
  for(let i=0;i<8;i++){const x=-7.25+i*2.06;box(root,stoneDark,x,1.72,-6.36,.13,3.28,.22,.018);box(root,gold,x+.09,1.04,-6.24,.025,1.24,.035,.005)}
  for(const side of [-1,1]){box(root,stoneDark,side*7.52,1.2,-4.50,.19,2.46,4.18,.04);box(root,dark,side*7.40,1.25,-4.50,.08,2.16,4.02,.018);box(root,lamp,side*7.34,1.73,-4.55,.027,.033,3.61,.005);for(let i=0;i<3;i++)box(root,stoneDark,side*7.40,1.2,-6.14+i*1.46,.24,2.50,.14,.02)}
+ }
  // Rear architectural arc and full-width intelligence display.
- const rear=panel("GLOBAL INTELLIGENCE",[-4.38,-6.02],[4.38,-6.02],3.82);display(rear,0,1.95,.25,6.38,1.95,"world");display(rear,-3.63,1.95,.25,.97,1.95,"source");display(rear,3.63,1.95,.25,.97,1.95,"data");
+ const rear=panel("GLOBAL INTELLIGENCE",[-4.38,-6.02],[4.38,-6.02],4.38);display(rear,0,2.18,.25,6.38,2.08,"world");display(rear,-3.63,2.18,.25,.97,2.08,"source");display(rear,3.63,2.18,.25,.97,2.08,"data");
  const leftWing=panel("",[-6.8,-4.85],[-4.38,-6.02],2.95,undefined,true),rightWing=panel("",[4.38,-6.02],[6.8,-4.85],2.95,undefined,true);display(leftWing,0,1.62,.25,1.94,1.19,"data");display(rightWing,0,1.62,.25,1.94,1.19,"source");
  for(const s of [-1,1]){panel("",[s*7.0,-4.85],[s*7.5,-2.3],1.77,undefined,true);bookshelf(s*5.4,-5.23,0,.86);plant(s*6.42,-4.82,1.30)}
  // Three faceted research bays, open front; signed rear / angled side wall segments.
  function rotatedPoint(x:number,z:number,cx:number,cz:number,a:number):Point{const dx=x-cx,dz=z-cz;return [cx+Math.cos(a)*dx+Math.sin(a)*dz,cz-Math.sin(a)*dx+Math.cos(a)*dz]}
  const bay=(id:"equities"|"options"|"crypto",center:number,z:number)=>{
  const yaw=id==="equities"?.22:id==="crypto"?-.22:0,L=center-1.85,R=center+1.85;
- const W=(x:number,d:number)=>rotatedPoint(x,d,center,z,yaw);
- const back=panel(id==="equities"?"STOCKS / EQUITIES":id==="options"?"OPTIONS":"CRYPTO",W(L,z-1.07),W(R,z-1.07),2.30);display(back,-1.04,1.00,.24,.94,.64,"source");display(back,0,1.00,.24,.96,.64,"data");display(back,1.04,1.00,.24,.94,.64,"source");box(back,stoneDark,0,.56,.25,3.15,.09,.22,.025);box(back,lamp,0,.60,.38,2.88,.022,.025,.007);
- panel("",W(L-.50,z-.04),W(L,z-1.07),1.95,undefined,true);panel("",W(R,z-1.07),W(R+.50,z-.04),1.95,undefined,true);
+ const W=(x:number,d:number)=>rotatedPoint(x,d,center,z,yaw),BL=id==="equities"?L-1.20:L,BR=id==="crypto"?R+.28:R;
+ const back=panel(id==="equities"?"STOCKS / EQUITIES":id==="options"?"OPTIONS":"CRYPTO",W(BL,z-1.07),W(BR,z-1.07),id==="equities"?2.25:id==="options"?2.79:2.25);const screenY=id==="options"?1.22:1.00,screenH=id==="options"?.78:.64;display(back,-1.04,screenY,.24,.94,screenH,"source");display(back,0,screenY,.24,.96,screenH,"data");display(back,1.04,screenY,.24,.94,screenH,"source");box(back,stoneDark,0,.56,.25,3.15,.09,.22,.025);box(back,lamp,0,.60,.38,2.88,.022,.025,.007);
+ panel("",W(BL!==L?L-.70:L-.50,z-.04),W(BL,z-1.07),1.95,undefined,true);panel("",W(BR,z-1.07),W(R+.50,z-.04),1.95,undefined,true);
  for(const side of [L-.47,R+.47]){const [gx,gz]=W(side,z+.34);const pane=box(root,glass,gx,.77,gz,.065,1.31,1.04,.01,false);pane.rotation.y=yaw;const q1=W(side,z-.2),q2=W(side,z+.9);segment(q1,q2,gold,1.43,.045,.045)}
  for(let i=0;i<3;i++){const px=center+(i-1)*1.20,[dx,dz]=W(px,z-.10),[cx,cz]=W(px,z+.70);desk(dx,dz,yaw,1.02);chair(root,cx,cz,yaw)}
  plant(...W(L+.08,z-.05),.70);plant(...W(R-.08,z-.05),.70);
  };
  bay("equities",-4.75,-2.67);bay("options",0,-2.82);bay("crypto",4.75,-2.67);
  // Raised rear analyst workstation and planters, not a live source.
- box(root,stone,-.35,.19,-4.94,5.28,.34,1.80,.055);box(root,lamp,-.35,.35,-4.05,4.88,.035,.035,.006);desk(-2.45,-5.14,0,1.45,"data",.36);desk(.87,-5.14,0,1.45,"data",.36);chair(root,-2.45,-4.34,0,.36);chair(root,.87,-4.34,0,.36);bookshelf(-6.82,1.32,Math.PI/2,.83);bookshelf(6.78,1.32,-Math.PI/2,.72);
+ if(!shell){box(root,stone,-.35,.19,-4.94,5.28,.34,1.80,.055);box(root,lamp,-.35,.35,-4.05,4.88,.035,.035,.006)}desk(-2.45,-5.14,0,1.45,"data",.36);desk(.87,-5.14,0,1.45,"data",.36);chair(root,-2.45,-4.34,0,.36);chair(root,.87,-4.34,0,.36);bookshelf(-6.82,1.32,Math.PI/2,.83);bookshelf(6.78,1.32,-Math.PI/2,.72);
  // Main footpath; inlaid glowing channels separate all rooms.
- pathway([[-1.10,7.23],[-1.10,4.17],[-.82,3.92],[.82,3.92],[1.10,4.17],[1.10,7.23]]);
- pathway([[-6.72,-.77],[-4.23,-.77],[-3.16,-.32],[-2.70,.43],[-3.08,1.53],[-4.04,2.47],[-6.72,2.47],[-6.72,1.86],[-4.28,1.75],[-3.66,1.12],[-3.39,.40],[-4.37,-.12],[-6.72,-.12]]);
- pathway([[6.69,-.77],[4.23,-.77],[3.16,-.32],[2.70,.43],[3.08,1.53],[4.04,2.47],[5.18,2.47],[5.18,1.86],[4.28,1.75],[3.66,1.12],[3.39,.40],[4.37,-.12],[6.69,-.12]]);
+ if(!shell)for(const path of architectureLayout.paths)pathway(path as Point[]);
  // Curved central deliberation chamber; faceted stone architectural wall with glass front rail.
  const cx=0,cz=1.55,radius=2.55;
  for(let i=0;i<12;i++){const a=Math.PI+i*Math.PI/12,b=Math.PI+(i+1)*Math.PI/12;const pa:[number,number]=[Math.cos(a)*radius,cz+Math.sin(a)*radius],pb:[number,number]=[Math.cos(b)*radius,cz+Math.sin(b)*radius];const height=i===5||i===6?1.83:1.42;panel("",pa,pb,height,undefined,true)}
- const central=panel("SWARM",[-1.45,cz-radius+.16],[1.45,cz-radius+.16],2.20,"DECISION REVIEW");void central;
+ const central=panel("SWARM",[-1.45,-.49],[1.45,-.49],1.65,"DECISION REVIEW");void central;
  for(const side of [-1,1]){const s=new T.Group();s.position.set(side*2.17,.82,cz-.88);s.rotation.y=side*-1.0;root.add(s);display(s,0,0,0,.75,.72,"data");box(s,stoneDark,0,-.50,0,.78,.17,.09,.016)}
- cyl(root,stoneDark,cx,.10,cz,2.43,.17);cyl(root,stone,cx,.22,cz,2.39,.09);cyl(root,dark,cx,.28,cz,2.30,.055);cyl(root,stoneDark,cx,.49,cz,1.40,.46);cyl(root,gold,cx,.735,cz,1.65,.10);cyl(root,wood,cx,.80,cz,1.60,.08);cyl(root,gold,cx,.853,cz,1.25,.045);cyl(root,forest,cx,.878,cz,1.20,.035);
+ if(!shell){cyl(root,stoneDark,cx,.10,cz,2.43,.17);cyl(root,stone,cx,.22,cz,2.39,.09);cyl(root,dark,cx,.28,cz,2.30,.055);cyl(root,stoneDark,cx,.49,cz,1.40,.46);cyl(root,gold,cx,.735,cz,1.65,.10);cyl(root,wood,cx,.80,cz,1.60,.08);cyl(root,gold,cx,.853,cz,1.25,.045);cyl(root,forest,cx,.878,cz,1.20,.035)}
  // Decorative fine-ring center surface with exact brand-neutral emblem treatment (no substitute logo).
  for(const r of [1.10,.81,.40]){const tor=mesh(root,cached("ring:"+r,()=>new T.TorusGeometry(r,.012,6,64)),gold,cx,.903,cz,false);tor.rotation.x=Math.PI/2}
  const logoImage=document.querySelector<HTMLImageElement>(".tr-brand img");
  if(logoImage?.complete&&logoImage.naturalWidth>0){const logoTexture=tex(new T.Texture(logoImage));logoTexture.colorSpace=T.SRGBColorSpace;logoTexture.needsUpdate=true;const logoM=keep(new T.MeshBasicMaterial({map:logoTexture,transparent:false}));const logoPlane=mesh(root,cached("logo-exact",()=>new T.PlaneGeometry(1.42,1.42*logoImage.naturalHeight/logoImage.naturalWidth)),logoM,cx,.920,cz,false);logoPlane.rotation.x=-Math.PI/2}
  for(let i=0;i<8;i++){const a=(i/8)*Math.PI*2,x=Math.sin(a),z=Math.cos(a);chair(root,cx+x*2.08,cz+z*2.08,a);const g=new T.Group();g.position.set(cx+x*1.40,.873,cz+z*1.40);g.rotation.y=a+Math.PI;root.add(g);display(g,0,.12,0,.43,.22,"data")}
- for(let i=0;i<14;i++){const a=i*Math.PI/14,b=(i+1)*Math.PI/14;const pa:[number,number]=[Math.cos(a)*2.57,cz+Math.sin(a)*2.57],pb:[number,number]=[Math.cos(b)*2.57,cz+Math.sin(b)*2.57];if(i===6||i===7)continue;segment(pa,pb,glass,.28,.032,.39,root,.004);segment(pa,pb,gold,.49,.048,.045);segment(pa,pb,gold,.14,.04,.04);const x=pa[0],z=pa[1];box(root,gold,x,.30,z,.038,.39,.038,.008,false)}
+ if(!shell)for(let i=0;i<14;i++){const a=i*Math.PI/14,b=(i+1)*Math.PI/14;const pa:[number,number]=[Math.cos(a)*2.57,cz+Math.sin(a)*2.57],pb:[number,number]=[Math.cos(b)*2.57,cz+Math.sin(b)*2.57];if(i===6||i===7)continue;segment(pa,pb,glass,.28,.032,.39,root,.004);segment(pa,pb,gold,.49,.048,.045);segment(pa,pb,gold,.14,.04,.04);const x=pa[0],z=pa[1];box(root,gold,x,.30,z,.038,.39,.038,.008,false)}
  // Right side rooms are inset and angled, open readable fronts; no fictitious metrics.
- const riskWall=panel("RISK REVIEW GATE",[5.75,-1.86],[7.39,-.93],2.53);display(riskWall,0,1.03,.25,1.25,1.06,"risk");box(root,stone,6.61,.10,-.28,1.55,.18,1.45,.045);desk(6.60,-.55,-.40,1.17,"risk",.20);chair(root,6.90,.10,-.40,.20);
- const executionWall=panel("PAPER ORDERS",[5.03,1.20],[7.48,1.95],2.40);display(executionWall,0,1.04,.25,1.7,.90,"data");desk(6.86,2.82,-.23,1.15);chair(root,7.04,3.53,-.23);
+ const riskWall=panel("RISK REVIEW GATE",[6.30,-2.18],[9.18,-1.35],3.36);display(riskWall,0,1.56,.25,2.28,1.53,"risk");if(!shell)box(root,stone,6.61,.10,-.28,1.55,.18,1.45,.045);desk(6.60,-.55,-.40,1.17,"risk",.20);chair(root,6.90,.10,-.40,.20);
+ const executionWall=panel("PAPER ORDERS",[6.00,1.02],[8.66,1.80],2.22);display(executionWall,0,.92,.25,2.05,1.05,"data");desk(6.86,2.82,-.23,1.15);chair(root,7.04,3.53,-.23);
  // Foreground cutaway architecture, browsable working stations.
  function frontRoom(name:string,left:number,right:number,z:number,kind:"lab"|"ledger"){
  const center=(left+right)/2,yaw=kind==="lab"?.12:-.12,W=(x:number,d:number)=>rotatedPoint(x,d,center,z,yaw);
- const back=panel(name,W(left+.47,z),W(right-.47,z),2.18);const screenWidth=(right-left-1.73)/2;display(back,-screenWidth/2-.08,.84,.245,screenWidth,.76,kind);display(back,screenWidth/2+.08,.84,.245,screenWidth,.76,"source");box(back,stoneDark,0,.40,.24,right-left-1.3,.11,.22,.025);box(back,lamp,0,.48,.37,right-left-1.55,.024,.026,.005);
- panel("",W(left,z+.77),W(left+.47,z),2.04,undefined,true);panel("",W(right-.47,z),W(right,z+.77),2.04,undefined,true);
- panel("",W(left,z+.77),W(left,z+2.25),1.22,undefined,true);panel("",W(right,z+2.25),W(right,z+.77),1.22,undefined,true);
+ const back=panel(name,W(left+.47,z),W(right-.47,z),kind==="lab"?2.06:2.13);const screenWidth=(right-left-1.73)/2;display(back,-screenWidth/2-.08,.84,.245,screenWidth,.76,kind);display(back,screenWidth/2+.08,.84,.245,screenWidth,.76,"source");box(back,stoneDark,0,.40,.24,right-left-1.3,.11,.22,.025);box(back,lamp,0,.48,.37,right-left-1.55,.024,.026,.005);
+ panel("",W(left-.18,z+.77),W(left+.47,z),2.04,undefined,true);panel("",W(right-.47,z),W(right+.18,z+.77),2.04,undefined,true);
+ panel("",W(left-.18,z+.77),W(left-.42,z+2.25),1.22,undefined,true);panel("",W(right+.42,z+2.25),W(right+.18,z+.77),1.22,undefined,true);
  const pitch=(right-left-1.78)/2;for(let i=0;i<3;i++){const x=left+.89+pitch*i,[dx,dz]=W(x,z+1.18),[cx,cz]=W(x,z+1.90);desk(dx,dz,yaw,1.20,kind);chair(root,cx,cz,yaw)}
  for(let i=0;i<2;i++){const x=left+.89+pitch*(i+.5),[dx,dz]=W(x,z+1.18),bridgeWidth=Math.max(.12,pitch-1.16);const cap=box(root,wood,dx,.81,dz,bridgeWidth,.12,.77,.035);cap.rotation.y=yaw;const base=box(root,stoneDark,dx,.40,dz,bridgeWidth*.65,.66,.58,.026);base.rotation.y=yaw}
  const [p1x,p1z]=W(left+.43,z+1.96),[p2x,p2z]=W(right-.43,z+1.96);plant(p1x,p1z,.83);plant(p2x,p2z,.86);
@@ -164,9 +167,10 @@ export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels){
  for(const [x,z] of [[-6.96,-.62],[-5.8,1.9],[-3.08,2.87],[3.17,2.87],[7.14,5.8],[6.95,-2.4],[1.2,6.5],[-1.2,6.5]])plant(x,z,.9);
  // Low backdrop with inset vertical wall lights; no static background image.
  for(const x of [-7.0,7.0]){const g=panel("",[x,-5.15],[x,1.8],.72,undefined,true);void g}
+ if(panelIndex!==architectureLayout.panels.length)throw Error("Incomplete authored shell panel overlays");
  // Physically based area-like fill, warm key with true cast shadows and studio rim.
- scene.add(new T.HemisphereLight(0xe6e7e2,0x212820,.69));
- const key=new T.DirectionalLight(0xffe6cb,1.46);key.position.set(-7,14,9);key.castShadow=true;key.shadow.mapSize.set(1536,1536);key.shadow.camera.left=-11;key.shadow.camera.right=11;key.shadow.camera.top=11;key.shadow.camera.bottom=-11;key.shadow.camera.near=.5;key.shadow.camera.far=40;key.shadow.bias=-.00025;key.shadow.normalBias=.025;key.shadow.radius=3;scene.add(key);scene.add(key.target);
+ scene.add(new T.HemisphereLight(0xe6ece8,0x26302b,.72));
+ const key=new T.DirectionalLight(0xece9df,1.36);key.position.set(-7,14,9);key.castShadow=true;const shadowSize=canvas.clientWidth<650?1024:1536;key.shadow.mapSize.set(shadowSize,shadowSize);key.shadow.camera.left=-11;key.shadow.camera.right=11;key.shadow.camera.top=11;key.shadow.camera.bottom=-11;key.shadow.camera.near=.5;key.shadow.camera.far=40;key.shadow.bias=-.00025;key.shadow.normalBias=.025;key.shadow.radius=3;scene.add(key);scene.add(key.target);
  const rim=new T.DirectionalLight(0xd9e5db,.64);rim.position.set(7,9,-8);scene.add(rim);const warm=new T.PointLight(0xffa84a,17,15,2);warm.position.set(0,4,-4.2);scene.add(warm);for(const [x,y,z] of [[-4.65,2.2,-2.9],[0,2.3,-2.9],[4.65,2.2,-2.9],[0,2.0,1.5],[-4.2,2.1,4.65],[4.2,2.1,4.7]]){const practical=new T.PointLight(0xffba6c,13.0,4.2,2);practical.position.set(x,y,z);scene.add(practical)}
  batch(root,true);
  // Each visible robot is an explicitly synthetic persona. Movement only when the fixture event names it.
@@ -192,19 +196,21 @@ export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels){
   renderer.setRenderTarget(rt);renderer.render(ps,pc);const raw=new Uint8Array(n*n*4);renderer.readRenderTargetPixels(rt,0,0,n,n,raw);renderer.setRenderTarget(null);rt.dispose();const c=document.createElement("canvas");c.width=n;c.height=n;const ctx=c.getContext("2d")!;const converted=new Uint8ClampedArray(raw.length);for(let y=0;y<n;y++)converted.set(raw.subarray((n-1-y)*n*4,(n-y)*n*4),y*n*4);ctx.putImageData(new ImageData(converted,n,n),0,0);return c.toDataURL("image/png");
  }catch{renderer.setRenderTarget(null);return undefined}}
  const portrait=makePortrait();
- let lastW=0,lastH=0,currentAngle=0,currentFocus:V=[0,1.08,.2],currentZoom=1,shadowOnce=true,lastPose="",cameraKey="",cameraStart={angle:0,focus:[0,1.08,.2] as V,zoom:1};
+ let lastW=0,lastH=0,currentAngle=0,currentFocus:V=[...architectureLayout.camera.target] as V,currentZoom=1,shadowOnce=true,lastPose="",cameraKey="",cameraStart={angle:0,focus:[...architectureLayout.camera.target] as V,zoom:1};
  function project(p:V):[number,number]{const v=new T.Vector3(...p).project(camera);return [(v.x*.5+.5)*100,(.5-v.y*.5)*100]}
  function render({angle=0,focus,selected,event,progress=0,reduceMotion=false,showDemoRoster=true,zoomScale=1,cameraProgress=1}:RenderArgs):Marker[]{
  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;camera.aspect=w/h;shadowOnce=true}
  const renderStarted=performance.now();
- const target=focus?roomFocus[focus]:[0,1.08,.2] as V;const focusAngle=focus==="risk"?.72:focus==="execution"?.40:focus==="equities"?-.25:focus==="crypto"?.25:0;const targetAngle=angle+focusAngle,targetZoom=(focus?.50:1)*clampZoom(zoomScale);const key=[focus||"floor",targetAngle,targetZoom].join(":");
+ const target=focus?roomFocus[focus]:[...architectureLayout.camera.target] as V;const focusAngle=focus==="risk"?.72:focus==="execution"?.40:focus==="equities"?-.25:focus==="crypto"?.25:0;const targetAngle=angle+focusAngle,targetZoom=(focus?.50:1)*clampZoom(zoomScale);const key=[focus||"floor",targetAngle,targetZoom].join(":");
  if(key!==cameraKey){cameraStart={angle:currentAngle,focus:[...currentFocus] as V,zoom:currentZoom};cameraKey=key}
  const transition=reduceMotion?1:cameraProgress;currentFocus=cameraStart.focus.map((v,i)=>cameraLerp(v,target[i],transition)) as V;currentAngle=cameraLerp(cameraStart.angle,targetAngle,transition);currentZoom=cameraLerp(cameraStart.zoom,targetZoom,transition);
  // Fixed frontal three-quarter, perspective closer to the approved architectural reference.
- const dist=16.85*currentZoom;camera.position.set(currentFocus[0]+Math.sin(currentAngle+.04)*dist,currentFocus[1]+13.55*currentZoom,currentFocus[2]+Math.cos(currentAngle+.04)*dist);
- camera.fov=camera.aspect<1.45?37:29.7;camera.updateProjectionMatrix();camera.lookAt(...currentFocus);
+ const dist=architectureLayout.camera.distance*currentZoom;camera.position.set(currentFocus[0]+Math.sin(currentAngle)*dist,currentFocus[1]+architectureLayout.camera.elevation*currentZoom,currentFocus[2]+Math.cos(currentAngle)*dist);
+ camera.fov=camera.aspect<1.45?architectureLayout.camera.mobileFov:architectureLayout.camera.desktopFov;camera.updateProjectionMatrix();camera.lookAt(...currentFocus);
  const markers:Marker[]=[];
- for(const [id,p] of Object.entries(roomAnchors)){const [x,y]=project(p);markers.push({id:id as Desk,kind:"desk",text:deskNames[id as Desk],x,y})}
+ const deskSigns:Record<Desk,string>={intelligence:"GLOBAL INTELLIGENCE",equities:"STOCKS / EQUITIES",options:"OPTIONS",crypto:"CRYPTO",swarm:"SWARM",risk:"RISK REVIEW GATE",execution:"PAPER ORDERS",lab:"STRATEGY TESTING",reconciliation:"RECONCILIATION"};const observed:Record<string,number[]>={};
+ for(const [id,p] of Object.entries(roomAnchors)){const sign=signAnchors[deskSigns[id as Desk]],pos=sign?sign.getWorldPosition(new T.Vector3()).toArray() as V:p;const [x,y]=project(pos);observed[deskSigns[id as Desk]]=[+x.toFixed(2),+y.toFixed(2)];markers.push({id:id as Desk,kind:"desk",text:deskNames[id as Desk],x,y})}
+ canvas.dataset.plateAnchors=JSON.stringify(observed);
  for(const bot of bots){const a=bot.agent;bot.group.visible=showDemoRoster;if(!showDemoRoster)continue;const [x,z]=positionFor(a,event,progress,reduceMotion);const moving=event?.agent===a.id&&!!event.destination&&!reduceMotion&&progress>0&&progress<1;bot.group.position.set(x,0,z);bot.ring.visible=a.id===selected;
  // Idle demo desk occupants sit, not animate. Actual replay movement derives only from validated event.
  const seated=!moving&&["equities","options","crypto","intelligence","lab","reconciliation","risk","execution","swarm"].includes(a.desk);
