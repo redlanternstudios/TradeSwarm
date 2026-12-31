@@ -1,3 +1,4 @@
+import {cameraLerp,clampZoom} from "./camera";
 import {agents,deskNames,positionFor,type AgentId,type Desk,type FloorEvent} from "./model";
 type V=[number,number,number];
 type M=Float32Array;
@@ -76,7 +77,7 @@ export function createScene(canvas:HTMLCanvasElement){
 
  function plant(x:number,z:number){C(P.mid,x,.2,z,.52,.39,.52);C(P.dark,x,.405,z,.56,.045,.56);for(let i=0;i<6;i++){const a=i*Math.PI/3;add(ball,"#547453",x+Math.cos(a)*.18,.65+(i%2)*.09,z+Math.sin(a)*.18,.25,.47,.25)}}
  for(const [x,z] of [[-6.4,-5.5],[6.4,-5.5],[-6.35,.1],[6.45,5.6],[-6.25,5.7],[-.45,5.75]])plant(x,z);
- let vp:M=ortho(20,15), cameraAngle=.13, cameraTarget:V=[0,.7,0],cameraWidth=17.1,cameraHeight=10.5;
+ let vp:M=ortho(20,15), cameraAngle=.13, cameraTarget:V=[0,.7,0],cameraWidth=17.1,cameraHeight=10.5,cameraKey="",cameraStart={angle:.13,target:[0,.7,0] as V,width:17.1,height:10.5};
  function draw(obj:Object3){gl.bindBuffer(gl.ARRAY_BUFFER,obj.mesh.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(normal,3,gl.FLOAT,false,24,12);gl.enableVertexAttribArray(normal);gl.uniformMatrix4fv(mLoc,false,obj.matrix);gl.uniform3fv(cLoc,obj.color);gl.drawArrays(gl.TRIANGLES,0,obj.mesh.count)}
  function part(mesh:Mesh,color:string,x:number,y:number,z:number,sx:number,sy:number,sz:number){draw({mesh,color:col(color),matrix:transform(x,y,z,sx,sy,sz)})}
  function robot(x:number,z:number,selected:boolean,walk:number){
@@ -88,9 +89,9 @@ export function createScene(canvas:HTMLCanvasElement){
  }
  function project([x,y,z]:V):[number,number]{const a=[x,y,z,1],v=[0,0,0,0];for(let i=0;i<4;i++)for(let k=0;k<4;k++)v[i]+=vp[k*4+i]*a[k];return [(v[0]/v[3]*.5+.5)*100,(.5-v[1]/v[3]*.5)*100]}
  return {
- render({angle=0,focus,selected,event,progress=0,reduceMotion=false,showDemoRoster=true}:{angle?:number;focus?:Desk;selected:AgentId;event?:FloorEvent;progress?:number;reduceMotion?:boolean;showDemoRoster?:boolean}):Marker[]{
+ render({angle=0,focus,selected,event,progress=0,reduceMotion=false,showDemoRoster=true,zoomScale=1,cameraProgress=1}:{angle?:number;focus?:Desk;selected:AgentId;event?:FloorEvent;progress?:number;reduceMotion?:boolean;showDemoRoster?:boolean;zoomScale?:number;cameraProgress?:number}):Marker[]{
  const ratio=Math.min(2,window.devicePixelRatio||1),width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}gl.viewport(0,0,width,height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- const desired=focus?deskMarkers[focus]:[0,.7,0] as V,k=reduceMotion?1:.14;cameraAngle+=(angle+.13-cameraAngle)*k;cameraTarget=cameraTarget.map((v,i)=>v+(desired[i]-v)*k) as V;cameraWidth+=((focus?8.5:17.1)-cameraWidth)*k;cameraHeight+=((focus?5.5:10.5)-cameraHeight)*k;const a=cameraAngle,aspect=width/height,target=cameraTarget,viewH=Math.max(cameraHeight,cameraWidth/aspect);
+ const desired=focus?deskMarkers[focus]:[0,.7,0] as V,targetAngle=angle+.13,targetWidth=(focus?8.5:17.1)*clampZoom(zoomScale),targetHeight=(focus?5.5:10.5)*clampZoom(zoomScale),key=[focus||"floor",targetAngle,targetWidth].join(":");if(key!==cameraKey){cameraStart={angle:cameraAngle,target:[...cameraTarget] as V,width:cameraWidth,height:cameraHeight};cameraKey=key}const t=reduceMotion?1:cameraProgress;cameraAngle=cameraLerp(cameraStart.angle,targetAngle,t);cameraTarget=cameraStart.target.map((v,i)=>cameraLerp(v,desired[i],t)) as V;cameraWidth=cameraLerp(cameraStart.width,targetWidth,t);cameraHeight=cameraLerp(cameraStart.height,targetHeight,t);const a=cameraAngle,aspect=width/height,target=cameraTarget,viewH=Math.max(cameraHeight,cameraWidth/aspect);
  vp=multiply(ortho(viewH*aspect,viewH),look([Math.sin(a)*24+target[0],13.8+target[1],Math.cos(a)*24+target[2]],target));gl.uniformMatrix4fv(vpLoc,false,vp);world.forEach(draw);
  const markers:Marker[]=Object.entries(deskMarkers).map(([id,p])=>{const [x,y]=project(p);return {id:id as Desk,kind:"desk",text:deskNames[id as Desk],x,y}});
  for(const agent of agents){if(!showDemoRoster)continue;const [x,z]=positionFor(agent,event,progress,reduceMotion);robot(x,z,selected===agent.id,event?.agent===agent.id&&!reduceMotion?progress:0);const [px,py]=project([x,1.47,z]);let markerY=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-markerY)<3.3))break;markerY+=3.6}markers.push({id:agent.id,kind:"agent",text:agent.label,x:px,y:markerY})}

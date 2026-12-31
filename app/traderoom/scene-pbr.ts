@@ -4,16 +4,17 @@ import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {agents,deskNames,positionFor,type AgentId,type Desk,type FloorEvent} from "./model";
 import type {Marker} from "./scene-basic";
 import {landPolygons} from "./world-map";
+import {cameraLerp,clampZoom} from "./camera";
 type V=[number,number,number]; type Point=[number,number];
-type RenderArgs={angle?:number;focus?:Desk;selected:AgentId;event?:FloorEvent;progress?:number;reduceMotion?:boolean;showDemoRoster?:boolean};
+type RenderArgs={angle?:number;focus?:Desk;selected:AgentId;event?:FloorEvent;progress?:number;reduceMotion?:boolean;showDemoRoster?:boolean;zoomScale?:number;cameraProgress?:number};
 const P={stone:0x92918b,stoneLight:0x92958d,stoneDark:0x4b5150,forest:0x103b2c,forestDeep:0x10251d,green:0x285440,wood:0xa7a293,gold:0xb98b40,light:0xffcf78,cream:0xede5d4,black:0x141c1b,visor:0x071711,screen:0x0f211d};
-const roomAnchors:Record<Desk,V>={intelligence:[0,3.43,-5.75],equities:[-4.98,2.55,-3.67],options:[0,2.6,-3.55],crypto:[4.98,2.55,-3.67],swarm:[0,1.77,-1.01],risk:[6.65,2.6,-.85],execution:[6.3,2.5,1.85],lab:[-4.31,2.40,3.75],reconciliation:[4.29,2.4,3.8]};
-const roomFocus:Record<Desk,V>={intelligence:[0,1.0,-5.1],equities:[-4.8,.8,-2.5],options:[0,.8,-2.4],crypto:[4.3,.8,-2.2],swarm:[0,.65,1.1],risk:[6.15,.7,.0],execution:[6.2,.7,2.65],lab:[-4.4,.7,5.15],reconciliation:[4.15,.7,5.2]};
+const roomAnchors:Record<Desk,V>={intelligence:[0,3.43,-5.75],equities:[-4.98,2.55,-3.67],options:[0,2.6,-3.55],crypto:[4.98,2.55,-3.67],swarm:[0,1.77,-.56],risk:[6.65,2.6,-.85],execution:[6.3,2.5,1.85],lab:[-4.31,2.25,4.35],reconciliation:[4.29,2.25,4.4]};
+const roomFocus:Record<Desk,V>={intelligence:[0,1.0,-5.1],equities:[-4.8,.8,-2.5],options:[0,.8,-2.4],crypto:[4.3,.8,-2.2],swarm:[0,.65,1.55],risk:[6.15,.7,.0],execution:[6.2,.7,2.65],lab:[-4.4,.7,5.75],reconciliation:[4.15,.7,5.8]};
 const mat=(color:number,roughness=.62,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
 function seeded(i:number){const x=Math.sin(i*127.1+19.3)*43758.5453;return x-Math.floor(x)}
 function canvasTexture(width:number,height:number,draw:(ctx:CanvasRenderingContext2D)=>void){const c=document.createElement("canvas");c.width=width;c.height=height;const ctx=c.getContext("2d")!;draw(ctx);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex}
 function materialTexture(base:string,grain:number){return canvasTexture(256,256,c=>{c.fillStyle=base;c.fillRect(0,0,256,256);for(let i=0;i<2200;i++){const x=seeded(i)*256,y=seeded(i+2200)*256;const opacity=seeded(i+5000)*grain;c.fillStyle=i%2?"rgba(255,255,255,"+opacity+")":"rgba(0,0,0,"+opacity+")";c.fillRect(x,y,1+seeded(i+7000)*3,1+seeded(i+9000)*2)}})}
-function stoneTexture(){return canvasTexture(384,384,c=>{c.fillStyle="#8a8c85";c.fillRect(0,0,384,384);for(let i=0;i<6200;i++){const x=seeded(i)*384,y=seeded(i+6200)*384,v=seeded(i+12000);c.fillStyle=v>.55?"rgba(245,245,230,.10)":"rgba(42,46,44,.065)";c.fillRect(x,y,1+seeded(i+17000)*4,1+seeded(i+23000)*3)}for(let i=0;i<12;i++){const y=seeded(i+31)*384;c.strokeStyle=i%2?"rgba(86,94,91,.10)":"rgba(227,230,219,.13)";c.lineWidth=.65+seeded(i+88)*1.6;c.beginPath();c.moveTo(-12,y);for(let j=0;j<8;j++)c.lineTo(j*58,y+(seeded(i*13+j)-.5)*25);c.stroke()}})}
+function stoneTexture(){return canvasTexture(384,384,c=>{c.fillStyle="#888984";c.fillRect(0,0,384,384);for(let i=0;i<6200;i++){const x=seeded(i)*384,y=seeded(i+6200)*384,v=seeded(i+12000);c.fillStyle=v>.55?"rgba(245,245,230,.10)":"rgba(42,46,44,.065)";c.fillRect(x,y,1+seeded(i+17000)*4,1+seeded(i+23000)*3)}for(let i=0;i<12;i++){const y=seeded(i+31)*384;c.strokeStyle=i%2?"rgba(86,94,91,.10)":"rgba(227,230,219,.13)";c.lineWidth=.65+seeded(i+88)*1.6;c.beginPath();c.moveTo(-12,y);for(let j=0;j<8;j++)c.lineTo(j*58,y+(seeded(i*13+j)-.5)*25);c.stroke()}})}
 function surfaceBump(){const t=materialTexture("#818181",.24);t.colorSpace=T.NoColorSpace;return t}
 function tiledTexture(){const t=canvasTexture(256,256,c=>{c.fillStyle="#777a72";c.fillRect(0,0,256,256);for(let a=0;a<4;a++)for(let b=0;b<4;b++){const n=Math.round(68+seeded(a*4+b)*17);c.fillStyle="rgb("+n+","+(n-1)+","+(n-6)+")";c.fillRect(a*64+1,b*64+1,62,62);c.fillStyle="rgba(255,255,255,.065)";c.fillRect(a*64+2,b*64+2,60,1)}for(let i=0;i<900;i++){c.fillStyle="rgba(255,255,255,.05)";c.fillRect(seeded(i)*256,seeded(i+111)*256,2,1)}});t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,3.5);return t}
 function labelTexture(text:string,sub:string|undefined,aspect:number){const width=1024,height=Math.max(76,Math.round(width/aspect));return canvasTexture(width,height,c=>{c.fillStyle="#10271d";c.fillRect(0,0,width,height);c.fillStyle="#CBA96E";c.fillRect(0,height-3,width,2);c.fillStyle="#f9df9e";c.textAlign="center";c.textBaseline="middle";let font=Math.floor(height*(sub?.52:.64));c.font="700 "+font+"px Orbitron, Arial, sans-serif";while(c.measureText(text).width>width*.94&&font>16){font--;c.font="700 "+font+"px Orbitron, Arial, sans-serif"}c.fillText(text,width/2,height*(sub?.35:.49));if(sub){c.font="600 "+Math.floor(height*.25)+"px Inter,Arial,sans-serif";c.fillStyle="#e7ddc5";c.fillText(sub,width/2,height*.76,width*.91)}})}
@@ -39,7 +40,7 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  const keep=<M extends T.Material>(m:M)=>{materials.add(m);return m};const tex=(t:T.Texture)=>{textures.add(t);return t};
  const stone=keep(new T.MeshStandardMaterial({color:0xb3b6ae,map:tex(stoneTexture()),bumpMap:tex(surfaceBump()),bumpScale:.023,roughness:.75}));
  const stoneDark=keep(mat(P.stoneDark,.82)),cap=keep(mat(P.stoneLight,.57)),forest=keep(new T.MeshStandardMaterial({color:0xc1d5b9,map:tex(materialTexture("#16412f",.11)),roughness:.64}));
- const dark=keep(mat(P.forestDeep,.74)),wood=keep(new T.MeshStandardMaterial({color:0xc5c6bf,map:tex(materialTexture("#999b93",.11)),bumpMap:tex(surfaceBump()),bumpScale:.008,roughness:.62})),black=keep(mat(P.black,.45)),gold=keep(mat(P.gold,.34,.6));
+ const dark=keep(mat(P.forestDeep,.74)),wood=keep(new T.MeshStandardMaterial({color:0xb9bab4,map:tex(materialTexture("#898c84",.11)),bumpMap:tex(surfaceBump()),bumpScale:.008,roughness:.62})),black=keep(mat(P.black,.45)),gold=keep(mat(P.gold,.34,.6));
  const lamp=keep(new T.MeshStandardMaterial({color:0xffc878,emissive:0xffb745,emissiveIntensity:2.0,roughness:.4}));
  const glow=keep(new T.MeshBasicMaterial({color:0xe8a748,transparent:true,opacity:.23,depthWrite:false}));
  const tile=keep(new T.MeshStandardMaterial({map:tex(tiledTexture()),roughness:.66}));
@@ -78,7 +79,7 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  box(parent,gold,x,y,z,w+.07,h+.07,.06,.018);box(parent,black,x,y,z+.04,w,h,.045,.01);const g=cached("screen:"+[w,h].join(","),()=>new T.PlaneGeometry(w-.06,h-.06));mesh(parent,g,getScreen(kind),x,y,z+.068,false)}
  function plant(x:number,z:number,scale=1){const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(scale);root.add(g);cyl(g,potMat,0,.215,0,.27,.41,.22);cyl(g,stoneDark,0,.43,0,.28,.035);cyl(g,wood,0,.44,0,.24,.014);
  const leafG=cached("pointed-leaf",()=>{const s=new T.Shape();s.moveTo(0,0);s.bezierCurveTo(-.18,.13,-.18,.37,0,.59);s.bezierCurveTo(.18,.37,.18,.13,0,0);const gg=new T.ShapeGeometry(s,7);const pos=gg.attributes.position;for(let i=0;i<pos.count;i++)pos.setZ(i,Math.sin(pos.getY(i)*Math.PI/.59)*.065);gg.computeVertexNormals();return gg});
- for(let i=0;i<9;i++){const a=i*2.399,rad=.06+seeded(i)*.10,yy=.55+seeded(i+8)*.36;const stem=cyl(g,wood,Math.cos(a)*rad,.62,Math.sin(a)*rad,.014,.49);stem.rotation.z=(i%2?.17:-.17);for(let j=0;j<2;j++){const v=mesh(g,leafG,leafMats[(i+j)%4],Math.cos(a)*rad,yy+j*.16,Math.sin(a)*rad);v.rotation.set(.75+seeded(i+42)*.50,a+j*.42,(i%2?1:-1)*.40);v.scale.set(.83,.75+seeded(i+j)*.25,.83)}}
+ for(let i=0;i<12;i++){const a=i*2.399,rad=.06+seeded(i)*.10,yy=.55+seeded(i+8)*.36;const stem=cyl(g,wood,Math.cos(a)*rad,.62,Math.sin(a)*rad,.014,.49);stem.rotation.z=(i%2?.17:-.17);for(let j=0;j<2;j++){const v=mesh(g,leafG,leafMats[(i+j)%4],Math.cos(a)*rad,yy+j*.16,Math.sin(a)*rad);v.rotation.set(.75+seeded(i+42)*.50,a+j*.42,(i%2?1:-1)*.40);v.scale.set(.83,.75+seeded(i+j)*.25,.83)}}
  }
  function bookshelf(x:number,z:number,rotation=0,w=.7){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rotation;root.add(g);box(g,stoneDark,0,.78,0,w,1.55,.27,.03);box(g,wood,0,.78,.11,w-.07,1.5,.08,.01);for(let r=0;r<4;r++){box(g,stone,0,.16+r*.38,.26,w,.05,.34,.015);for(let i=0;i<6;i++){const h=.15+seeded(i+r*6)*.16,book=bookMats[(i+r)%5];box(g,book,-w/2+.065+i*(w-.11)/6,.19+r*.38+h/2,.29,.071,h,.165,.007)}}}
  function chair(parent:T.Object3D,x:number,z:number,rotation=0,elevation=0){const g=new T.Group();g.position.set(x,elevation,z);g.rotation.y=rotation;parent.add(g);cyl(g,black,0,.16,0,.26,.08);cyl(g,gold,0,.28,0,.045,.28);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const b=box(g,black,Math.cos(a)*.15,.10,Math.sin(a)*.15,.27,.05,.06,.014);b.rotation.y=-a;cyl(g,joint,Math.cos(a)*.28,.055,Math.sin(a)*.28,.04,.085)}
@@ -90,7 +91,7 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  for(const xx of [-w*.25,w*.25]){box(g,black,xx,.96,-.22,.055,.21,.055,.012);display(g,xx,1.17,-.23,.60,.36,kind)}
  box(g,stoneDark,w*.38,.89,.24,.1,.035,.15,.02);return g}
  // Warm tiled platform and layered brass cutaway edge, deliberately subordinate to the room.
- box(root,stoneDark,0,-.23,0,15.4,.43,12.8,.09);box(root,gold,0,-.06,0,15.32,.067,12.72,.025);box(root,tile,0,.003,0,15.18,.08,12.58,.04,false);
+ box(root,stoneDark,0,-.23,.48,15.4,.43,13.80,.09);box(root,gold,0,-.06,.48,15.32,.067,13.72,.025);box(root,tile,0,.003,.48,15.18,.08,13.58,.04,false);
  // Dark architectural perimeter behind the raised room, visible in the cutaway.
  box(root,stoneDark,0,1.62,-6.54,15.15,3.30,.19,.035);
  box(root,dark,0,1.7,-6.39,15.1,3.05,.10,.02);
@@ -115,12 +116,11 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  // Raised rear analyst workstation and planters, not a live source.
  box(root,stone,0,.19,-4.94,3.83,.34,1.80,.055);box(root,lamp,0,.35,-4.05,3.45,.035,.035,.006);desk(-.87,-5.14,0,1.45,"data",.36);desk(.87,-5.14,0,1.45,"data",.36);chair(root,-.87,-4.34,0,.36);chair(root,.87,-4.34,0,.36);
  // Main footpath; inlaid glowing channels separate all rooms.
- pathway([[-1.10,6.12],[-1.10,3.15],[-2.13,2.43],[-2.92,.71],[-3.61,-.44],[-6.75,-.25],[-6.75,-.78],[-3.34,-1.11],[-2.24,-.26],[-1.50,1.40],[0,2.14],[1.50,1.40],[2.24,-.26],[3.34,-1.11],[6.75,-.78],[6.75,-.25],[3.61,-.44],[2.92,.71],[2.13,2.43],[1.10,3.15],[1.10,6.12]]);
-
- pathway([[-6.90,-.78],[-3.52,-1.05],[-2.60,-.28],[-3.12,.72],[-4.02,1.58],[-6.84,1.58],[-6.84,2.18],[-3.83,2.18],[-2.35,1.01],[-2.03,-.27],[-3.32,-1.54],[-6.90,-1.38]]);
- pathway([[6.86,-.78],[3.52,-1.05],[2.60,-.28],[3.12,.72],[4.02,1.58],[5.03,1.58],[5.03,2.18],[3.83,2.18],[2.35,1.01],[2.03,-.27],[3.32,-1.54],[6.86,-1.38]]);
+ pathway([[-1.10,7.23],[-1.10,4.17],[-.82,3.92],[.82,3.92],[1.10,4.17],[1.10,7.23]]);
+ pathway([[-6.72,-.77],[-4.23,-.77],[-3.16,-.32],[-2.70,.43],[-3.08,1.53],[-4.04,2.47],[-6.72,2.47],[-6.72,1.86],[-4.28,1.75],[-3.66,1.12],[-3.39,.40],[-4.37,-.12],[-6.72,-.12]]);
+ pathway([[6.69,-.77],[4.23,-.77],[3.16,-.32],[2.70,.43],[3.08,1.53],[4.04,2.47],[5.18,2.47],[5.18,1.86],[4.28,1.75],[3.66,1.12],[3.39,.40],[4.37,-.12],[6.69,-.12]]);
  // Curved central deliberation chamber; faceted stone architectural wall with glass front rail.
- const cx=0,cz=1.10,radius=2.55;
+ const cx=0,cz=1.55,radius=2.55;
  for(let i=0;i<12;i++){const a=Math.PI+i*Math.PI/12,b=Math.PI+(i+1)*Math.PI/12;const pa:[number,number]=[Math.cos(a)*radius,cz+Math.sin(a)*radius],pb:[number,number]=[Math.cos(b)*radius,cz+Math.sin(b)*radius];const height=i===5||i===6?1.83:1.42;panel("",pa,pb,height,undefined,true)}
  const central=panel("SWARM",[-1.35,cz-radius+.16],[1.35,cz-radius+.16],2.20,"DECISION REVIEW");void central;
  cyl(root,stoneDark,cx,.10,cz,2.43,.17);cyl(root,stone,cx,.22,cz,2.39,.09);cyl(root,dark,cx,.28,cz,2.30,.055);cyl(root,stoneDark,cx,.49,cz,1.60,.46);cyl(root,gold,cx,.735,cz,1.80,.10);cyl(root,wood,cx,.80,cz,1.75,.08);cyl(root,gold,cx,.853,cz,1.35,.045);cyl(root,forest,cx,.878,cz,1.29,.035);
@@ -136,7 +136,7 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  // Foreground cutaway architecture, browsable working stations.
  function frontRoom(name:string,left:number,right:number,z:number,kind:"lab"|"ledger"){
  const center=(left+right)/2,yaw=kind==="lab"?.12:-.12,W=(x:number,d:number)=>rotatedPoint(x,d,center,z,yaw);
- const back=panel(name,W(left+.47,z),W(right-.47,z),2.34);const screenWidth=(right-left-1.73)/2;display(back,-screenWidth/2-.06,.91,.245,screenWidth,.94,kind);display(back,screenWidth/2+.06,.91,.245,screenWidth,.94,"source");
+ const back=panel(name,W(left+.47,z),W(right-.47,z),2.18);const screenWidth=(right-left-1.73)/2;display(back,-screenWidth/2-.06,.83,.245,screenWidth,.94,kind);display(back,screenWidth/2+.06,.83,.245,screenWidth,.94,"source");
  panel("",W(left,z+.77),W(left+.47,z),2.04,undefined,true);panel("",W(right-.47,z),W(right,z+.77),2.04,undefined,true);
  panel("",W(left,z+.77),W(left,z+2.25),1.22,undefined,true);panel("",W(right,z+2.25),W(right,z+.77),1.22,undefined,true);
  const pitch=(right-left-1.78)/2;for(let i=0;i<3;i++){const x=left+.89+pitch*i,[dx,dz]=W(x,z+1.18),[cx,cz]=W(x,z+1.90);desk(dx,dz,yaw,1.20,kind);chair(root,cx,cz,yaw)}
@@ -144,14 +144,14 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  const [p1x,p1z]=W(left+.43,z+1.96),[p2x,p2z]=W(right-.43,z+1.96);plant(p1x,p1z,.83);plant(p2x,p2z,.86);
  const [b1x,b1z]=W(left+.32,z+.66),[b2x,b2z]=W(right-.32,z+.66);bookshelf(b1x,b1z,Math.PI/2+yaw,.62);bookshelf(b2x,b2z,-Math.PI/2+yaw,.62);
  }
- frontRoom("STRATEGY TESTING",-7.28,-1.35,3.75,"lab");frontRoom("RECONCILIATION",1.35,7.25,3.80,"ledger");
- for(const [x,z] of [[-6.96,-.62],[-5.8,1.9],[-2.8,2.0],[2.85,2.0],[7.14,5.8],[6.95,-2.4],[1.2,5.9],[-1.2,5.9]])plant(x,z,.9);
+ frontRoom("STRATEGY TESTING",-7.28,-1.35,4.35,"lab");frontRoom("RECONCILIATION",1.35,7.25,4.40,"ledger");
+ for(const [x,z] of [[-6.96,-.62],[-5.8,1.9],[-3.08,2.87],[3.17,2.87],[7.14,5.8],[6.95,-2.4],[1.2,6.5],[-1.2,6.5]])plant(x,z,.9);
  // Low backdrop with inset vertical wall lights; no static background image.
  for(const x of [-7.0,7.0]){const g=panel("",[x,-5.15],[x,1.8],.72,undefined,true);void g}
  // Physically based area-like fill, warm key with true cast shadows and studio rim.
- scene.add(new T.HemisphereLight(0xe3e9dc,0x353a35,1.27));
- const key=new T.DirectionalLight(0xffe7c9,2.26);key.position.set(-7,14,9);key.castShadow=true;key.shadow.mapSize.set(1536,1536);key.shadow.camera.left=-11;key.shadow.camera.right=11;key.shadow.camera.top=11;key.shadow.camera.bottom=-11;key.shadow.camera.near=.5;key.shadow.camera.far=40;key.shadow.bias=-.00025;key.shadow.normalBias=.025;key.shadow.radius=3;scene.add(key);scene.add(key.target);
- const rim=new T.DirectionalLight(0xd9e5db,.86);rim.position.set(7,9,-8);scene.add(rim);const warm=new T.PointLight(0xffa84a,17,15,2);warm.position.set(0,4,-4.2);scene.add(warm);for(const [x,y,z] of [[-4.65,2.2,-2.9],[0,2.3,-2.9],[4.65,2.2,-2.9],[0,2.0,1.05],[-4.2,2.1,4.0],[4.2,2.1,4.05]]){const practical=new T.PointLight(0xffbc6c,4.6,3.7,2);practical.position.set(x,y,z);scene.add(practical)}
+ scene.add(new T.HemisphereLight(0xe6e7e2,0x323631,.94));
+ const key=new T.DirectionalLight(0xffe6cb,1.85);key.position.set(-7,14,9);key.castShadow=true;key.shadow.mapSize.set(1536,1536);key.shadow.camera.left=-11;key.shadow.camera.right=11;key.shadow.camera.top=11;key.shadow.camera.bottom=-11;key.shadow.camera.near=.5;key.shadow.camera.far=40;key.shadow.bias=-.00025;key.shadow.normalBias=.025;key.shadow.radius=3;scene.add(key);scene.add(key.target);
+ const rim=new T.DirectionalLight(0xd9e5db,.86);rim.position.set(7,9,-8);scene.add(rim);const warm=new T.PointLight(0xffa84a,17,15,2);warm.position.set(0,4,-4.2);scene.add(warm);for(const [x,y,z] of [[-4.65,2.2,-2.9],[0,2.3,-2.9],[4.65,2.2,-2.9],[0,2.0,1.5],[-4.2,2.1,4.65],[4.2,2.1,4.7]]){const practical=new T.PointLight(0xffba6c,8.2,3.7,2);practical.position.set(x,y,z);scene.add(practical)}
  batch(root,true);
  // Each visible robot is an explicitly synthetic persona. Movement only when the fixture event names it.
  type Bot={group:T.Group;head:T.Group;legs:T.Group[];arms:T.Group[];ring:T.Mesh;agent:(typeof agents)[number]};
@@ -175,27 +175,30 @@ export function createPbrScene(canvas:HTMLCanvasElement){
   renderer.setRenderTarget(rt);renderer.render(ps,pc);const raw=new Uint8Array(n*n*4);renderer.readRenderTargetPixels(rt,0,0,n,n,raw);renderer.setRenderTarget(null);rt.dispose();const c=document.createElement("canvas");c.width=n;c.height=n;const ctx=c.getContext("2d")!;const converted=new Uint8ClampedArray(raw.length);for(let y=0;y<n;y++)converted.set(raw.subarray((n-1-y)*n*4,(n-y)*n*4),y*n*4);ctx.putImageData(new ImageData(converted,n,n),0,0);return c.toDataURL("image/png");
  }catch{renderer.setRenderTarget(null);return undefined}}
  const portrait=makePortrait();
- let lastW=0,lastH=0,currentAngle=0,currentFocus:V=[0,1.08,.2],currentZoom=1,shadowOnce=true;
+ let lastW=0,lastH=0,currentAngle=0,currentFocus:V=[0,1.08,.2],currentZoom=1,shadowOnce=true,lastPose="",cameraKey="",cameraStart={angle:0,focus:[0,1.08,.2] as V,zoom:1};
  function project(p:V):[number,number]{const v=new T.Vector3(...p).project(camera);return [(v.x*.5+.5)*100,(.5-v.y*.5)*100]}
- function render({angle=0,focus,selected,event,progress=0,reduceMotion=false,showDemoRoster=true}:RenderArgs):Marker[]{
+ function render({angle=0,focus,selected,event,progress=0,reduceMotion=false,showDemoRoster=true,zoomScale=1,cameraProgress=1}:RenderArgs):Marker[]{
  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;camera.aspect=w/h;shadowOnce=true}
- const target=focus?roomFocus[focus]:[0,1.08,.2] as V,k=reduceMotion?1:.19;currentFocus=currentFocus.map((v,i)=>v+(target[i]-v)*k) as V;const focusAngle=focus==="risk"?.72:focus==="execution"?.40:focus==="equities"?-.25:focus==="crypto"?.25:0;currentAngle+=(angle+focusAngle-currentAngle)*k;currentZoom+=((focus?0.50:1)-currentZoom)*k;
+ const renderStarted=performance.now();
+ const target=focus?roomFocus[focus]:[0,1.08,.2] as V;const focusAngle=focus==="risk"?.72:focus==="execution"?.40:focus==="equities"?-.25:focus==="crypto"?.25:0;const targetAngle=angle+focusAngle,targetZoom=(focus?.50:1)*clampZoom(zoomScale);const key=[focus||"floor",targetAngle,targetZoom].join(":");
+ if(key!==cameraKey){cameraStart={angle:currentAngle,focus:[...currentFocus] as V,zoom:currentZoom};cameraKey=key}
+ const transition=reduceMotion?1:cameraProgress;currentFocus=cameraStart.focus.map((v,i)=>cameraLerp(v,target[i],transition)) as V;currentAngle=cameraLerp(cameraStart.angle,targetAngle,transition);currentZoom=cameraLerp(cameraStart.zoom,targetZoom,transition);
  // Fixed frontal three-quarter, perspective closer to the approved architectural reference.
- const dist=16.85*currentZoom;camera.position.set(currentFocus[0]+Math.sin(currentAngle+.04)*dist,currentFocus[1]+14.25*currentZoom,currentFocus[2]+Math.cos(currentAngle+.04)*dist);
+ const dist=16.85*currentZoom;camera.position.set(currentFocus[0]+Math.sin(currentAngle+.04)*dist,currentFocus[1]+13.55*currentZoom,currentFocus[2]+Math.cos(currentAngle+.04)*dist);
  camera.fov=camera.aspect<1.45?37:29.7;camera.updateProjectionMatrix();camera.lookAt(...currentFocus);
  const markers:Marker[]=[];
  for(const [id,p] of Object.entries(roomAnchors)){const [x,y]=project(p);markers.push({id:id as Desk,kind:"desk",text:deskNames[id as Desk],x,y})}
  for(const bot of bots){const a=bot.agent;bot.group.visible=showDemoRoster;if(!showDemoRoster)continue;const [x,z]=positionFor(a,event,progress,reduceMotion);const moving=event?.agent===a.id&&!!event.destination&&!reduceMotion&&progress>0&&progress<1;bot.group.position.set(x,0,z);bot.ring.visible=a.id===selected;
  // Idle demo desk occupants sit, not animate. Actual replay movement derives only from validated event.
  const seated=!moving&&["equities","options","crypto","intelligence","lab","reconciliation","risk","execution","swarm"].includes(a.desk);
- bot.group.rotation.y=seated?(a.desk==="swarm"?Math.atan2(-x,1.10-z):Math.PI+(a.desk==="equities"?.22:a.desk==="crypto"?-.22:a.desk==="risk"?-.35:a.desk==="execution"?-.22:a.desk==="lab"?.12:a.desk==="reconciliation"?-.12:0)):(moving?Math.atan2(event!.destination![0]-a.home[0],event!.destination![1]-a.home[1]):0);
+ bot.group.rotation.y=seated?(a.desk==="swarm"?Math.atan2(-x,1.55-z):Math.PI+(a.desk==="equities"?.22:a.desk==="crypto"?-.22:a.desk==="risk"?-.35:a.desk==="execution"?-.22:a.desk==="lab"?.12:a.desk==="reconciliation"?-.12:0)):(moving?Math.atan2(event!.destination![0]-a.home[0],event!.destination![1]-a.home[1]):0);
  bot.group.position.y=(a.desk==="intelligence"?.36:0)+(seated?-.025:0);const body=bot.group.children[1];body.position.y=seated?-.04:0;
  bot.legs.forEach((l,i)=>{l.rotation.x=seated?-1.32:moving?Math.sin(progress*Math.PI*8+(i?Math.PI:0))*.42:0});
  bot.arms.forEach((a,i)=>{a.rotation.x=seated?-.68:moving?Math.sin(progress*Math.PI*8+(i?0:Math.PI))*.35:0});
  const [rawX,py]=project([x,(seated?1.48:1.62)+(a.desk==="intelligence"?.36:0),z]);const px=rawX+(a.desk==="options"?5.4:0);let my=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-my)<3.3))break;my+=3.6}markers.push({id:a.id,kind:"agent",text:a.label,x:px,y:my});
  }
- renderer.shadowMap.needsUpdate=shadowOnce||Boolean(event?.destination&&progress>0&&progress<1);shadowOnce=false;
- renderer.render(scene,camera);canvas.dataset.renderer="three-pbr";canvas.dataset.drawCalls=String(renderer.info.render.calls);return markers;
+ const poseKey=[showDemoRoster,event?.destination?event.id:"static",event?.destination?progress.toFixed(1):"0"].join(":");renderer.shadowMap.needsUpdate=shadowOnce||lastPose!==poseKey;lastPose=poseKey;shadowOnce=false;
+ renderer.render(scene,camera);canvas.dataset.renderer="three-pbr";canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.cpuRenderMs=String(Math.round(performance.now()-renderStarted));canvas.dataset.cameraPosition=camera.position.toArray().map(v=>v.toFixed(5)).join(",");return markers;
  }
  return {render,portrait,dispose(){root.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose()}});geom.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose()}};
 }
