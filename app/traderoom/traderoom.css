@@ -27,3 +27,5 @@
 @media(min-width:1450px){.tr-world{min-height:620px}}
 
 .tr-state.blocked{background:var(--tr-danger)}
+
+@media(min-width:1101px){.tr-stage-top>.tr-stage-top div:first-child{display:none}.tr-stage-top .tr-eyebrow{opacity:.85}}

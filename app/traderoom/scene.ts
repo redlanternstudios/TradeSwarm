@@ -15,7 +15,7 @@ function ortho(w:number,h:number):M{return new Float32Array([2/w,0,0,0,0,2/h,0,0
 function multiply(a:M,b:M):M{const out=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)out[c*4+r]+=a[k*4+r]*b[c*4+k];return out}
 function transform(x:number,y:number,z:number,sx:number,sy:number,sz:number,ry=0):M{const c=Math.cos(ry),s=Math.sin(ry);return new Float32Array([c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,x,y,z,1])}
 const P={stone:"#b9a98b",cream:"#f0e1c3",dark:"#102c24",forest:"#24463a",green:"#456b54",gold:"#d7ac62",led:"#ffdf89",black:"#131d1b",screen:"#10241f",mid:"#725b3e",wood:"#b38f64",light:"#e4d1b1"};
-const deskMarkers:Record<Desk,V>={intelligence:[0,2.7,-6.1],equities:[-4.8,2.0,-3.3],options:[-.1,2.1,-3.3],crypto:[4.7,2.0,-3.3],swarm:[0,.25,2.45],risk:[5.9,1.1,-.2],execution:[5.7,1.1,2.6],lab:[-4.9,1.7,2.4],reconciliation:[2.3,1.25,4.6]};
+const deskMarkers:Record<Desk,V>={intelligence:[0,2.75,-5.55],equities:[-4.8,2.0,-3.3],options:[-.1,2.1,-3.3],crypto:[4.7,2.0,-3.3],swarm:[0,.25,2.45],risk:[5.65,1.85,-.9],execution:[5.65,1.60,2.6],lab:[-4.9,1.7,2.4],reconciliation:[1.85,1.60,3.75]};
 export function createScene(canvas:HTMLCanvasElement){
  const context=canvas.getContext("webgl",{alpha:true,antialias:true,preserveDrawingBuffer:true});if(!context)return null; const gl=context;
  const shader=(type:number,source:string)=>{const object=gl.createShader(type)!;gl.shaderSource(object,source);gl.compileShader(object);if(!gl.getShaderParameter(object,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(object)||"Shader failed");return object};
@@ -76,7 +76,7 @@ export function createScene(canvas:HTMLCanvasElement){
 
  function plant(x:number,z:number){C(P.mid,x,.2,z,.52,.39,.52);C(P.dark,x,.405,z,.56,.045,.56);for(let i=0;i<6;i++){const a=i*Math.PI/3;add(ball,"#547453",x+Math.cos(a)*.18,.65+(i%2)*.09,z+Math.sin(a)*.18,.25,.47,.25)}}
  for(const [x,z] of [[-6.4,-5.5],[6.4,-5.5],[-6.35,.1],[6.45,5.6],[-6.25,5.7],[-.45,5.75]])plant(x,z);
- let vp:M=ortho(20,15), cameraAngle=.13, cameraTarget:V=[0,.4,0],cameraWidth=15.7,cameraHeight=9.4;
+ let vp:M=ortho(20,15), cameraAngle=.13, cameraTarget:V=[0,.7,0],cameraWidth=17.1,cameraHeight=10.5;
  function draw(obj:Object3){gl.bindBuffer(gl.ARRAY_BUFFER,obj.mesh.buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(normal,3,gl.FLOAT,false,24,12);gl.enableVertexAttribArray(normal);gl.uniformMatrix4fv(mLoc,false,obj.matrix);gl.uniform3fv(cLoc,obj.color);gl.drawArrays(gl.TRIANGLES,0,obj.mesh.count)}
  function part(mesh:Mesh,color:string,x:number,y:number,z:number,sx:number,sy:number,sz:number){draw({mesh,color:col(color),matrix:transform(x,y,z,sx,sy,sz)})}
  function robot(x:number,z:number,selected:boolean,walk:number){
@@ -90,10 +90,10 @@ export function createScene(canvas:HTMLCanvasElement){
  return {
  render({angle=0,focus,selected,event,progress=0,reduceMotion=false}:{angle?:number;focus?:Desk;selected:AgentId;event?:FloorEvent;progress?:number;reduceMotion?:boolean}):Marker[]{
  const ratio=Math.min(2,window.devicePixelRatio||1),width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}gl.viewport(0,0,width,height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- const desired=focus?deskMarkers[focus]:[0,.4,0] as V,k=reduceMotion?1:.14;cameraAngle+=(angle+.13-cameraAngle)*k;cameraTarget=cameraTarget.map((v,i)=>v+(desired[i]-v)*k) as V;cameraWidth+=((focus?8.5:15.7)-cameraWidth)*k;cameraHeight+=((focus?5.5:9.4)-cameraHeight)*k;const a=cameraAngle,aspect=width/height,target=cameraTarget,viewH=Math.max(cameraHeight,cameraWidth/aspect);
+ const desired=focus?deskMarkers[focus]:[0,.7,0] as V,k=reduceMotion?1:.14;cameraAngle+=(angle+.13-cameraAngle)*k;cameraTarget=cameraTarget.map((v,i)=>v+(desired[i]-v)*k) as V;cameraWidth+=((focus?8.5:17.1)-cameraWidth)*k;cameraHeight+=((focus?5.5:10.5)-cameraHeight)*k;const a=cameraAngle,aspect=width/height,target=cameraTarget,viewH=Math.max(cameraHeight,cameraWidth/aspect);
  vp=multiply(ortho(viewH*aspect,viewH),look([Math.sin(a)*24+target[0],13.8+target[1],Math.cos(a)*24+target[2]],target));gl.uniformMatrix4fv(vpLoc,false,vp);world.forEach(draw);
  const markers:Marker[]=Object.entries(deskMarkers).map(([id,p])=>{const [x,y]=project(p);return {id:id as Desk,kind:"desk",text:deskNames[id as Desk],x,y}});
- for(const agent of agents){const [x,z]=positionFor(agent,event,progress,reduceMotion);robot(x,z,selected===agent.id,event?.agent===agent.id&&!reduceMotion?progress:0);const [px,py]=project([x,1.47,z]);markers.push({id:agent.id,kind:"agent",text:agent.name,x:px,y:py})}
+ for(const agent of agents){const [x,z]=positionFor(agent,event,progress,reduceMotion);robot(x,z,selected===agent.id,event?.agent===agent.id&&!reduceMotion?progress:0);const [px,py]=project([x,1.47,z]);let markerY=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-markerY)<3.3))break;markerY+=3.6}markers.push({id:agent.id,kind:"agent",text:agent.name,x:px,y:markerY})}
  return markers;
  },
  dispose(){buffers.forEach(b=>gl.deleteBuffer(b));gl.deleteProgram(pr);gl.deleteShader(vs);gl.deleteShader(fs)}
