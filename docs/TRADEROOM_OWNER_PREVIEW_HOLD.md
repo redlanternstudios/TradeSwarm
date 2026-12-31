@@ -1,0 +1,19 @@
+# TradeRoom owner-only paper replay preview — source review, activation HOLD
+
+## Prompt contract
+Goal: the founder can securely sign in to the existing TradeRoom preview without exposing legacy operation paths.
+Constraints: exact V18 #117 source, existing Supabase Auth; protected Preview only, isolated project; no live or paper execution, broker/funding, hosted plan, secret, actual user/account or provider change. Default unconfigured app remains legacy. This gate is not a production release, project configuration, authorization to activate, or proof the backend exists.
+Failure: an unauthenticated or other user reaches private replay or legacy endpoints; a partial/wrong config falls into legacy; existing default behavior changes; private/local fixtures become hosted; an order/send/write occurs; unverified access is called complete.
+
+## Planned configuration (none set)
+- Keep Vercel SSO deployment protection and exact branch Preview scope. Verify project permission and inherited Preview environment key names first; no privileged, broker, data/provider, legacy or CP5 credentials. Use a separate protected Preview project if isolation cannot be proven; do not broaden access or substitute a shared business DB.
+- Owner-approved isolated Supabase project only. Modern publishable key paired with canonical provider URL, not a service/secret key. Ordinary one confirmed nonanonymous owner identity provisioned through the trusted project Auth admin interface. Disable open signup in that project. Set trusted `app_metadata.traderoom_preview_role=owner` (not user metadata).
+- `TRADEROOM_OWNER_PREVIEW=true` and `NEXT_PUBLIC_TRADEROOM_OWNER_PREVIEW=true` together. Server checks the Vercel Preview environment, exact canonical owner UUID from `TRADEROOM_OWNER_USER_ID`, expected ref from `TRADEROOM_OWNER_PREVIEW_PROJECT_REF`, URL from `NEXT_PUBLIC_SUPABASE_URL` and modern publishable key from `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Public flag is cosmetic and cannot authorize. Missing/malformed configured state is held. Both flags absent is existing legacy mode.
+- Only allowlist GET/HEAD login, root redirect, exact TradeRoom pages and read-only synthetic demo replay, specific brand/model assets and Next static assets. Logged-in owner root/login redirect to TradeRoom, not legacy App. No query carried to redirects. All other users, all legacy routes, all local-cohort/Founder Plan routes, and all nonread HTTP methods denied in gated mode. Existing password methods retained; no client-selected identity or role.
+- Exact route and project app-level review required before setting any flag. No new DB tables or migrations for auth-only preview. Existing local-only founder/cohort remains local-only.
+
+## Evidence (local fixture only)
+8/8 policy/source test groups (Node 24) passed, including denied route/method matrix, owner/other/missing session, held config, wrong project/key and trusted role. Strict targeted TSC passed against the existing Next/Supabase dependencies. Real NextRequest/NextResponse fixture browser/HTTP and direct route-defense review remain HOLD (cloud executor disconnected before extra fixture was written/run). No hosted provider request or credentials. Public/hosted auth unverified. Exact tested source is unchanged in this draft.
+
+## Release checks
+Independent source review; direct read route defense independent of middleware; Vercel SSO retained; exact protected deploy and isolated project permission/config readback; signed-in owner fixture, other confirmed subject, unauthenticated denial, refresh/sign-out, static assets/browser and synthetic replay, every legacy route/mutation denied. Do not activate if any gate fails or remains unknown. Keep all run/start controls held; real market and capital unavailable. No product claim or actual user creation from this PR.
