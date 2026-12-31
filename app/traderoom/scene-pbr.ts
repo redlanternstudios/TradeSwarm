@@ -40,14 +40,14 @@ function screenTexture(kind:"world"|"data"|"risk"|"ledger"|"lab"|"source"|"termi
  })}
 export function createPbrScene(canvas:HTMLCanvasElement){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:"high-performance"});
- renderer.setPixelRatio(Math.min(1.25,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.11;
+ renderer.setPixelRatio(Math.min(1.25,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,110),root=new T.Group();scene.add(root);
  const geom=new Map<string,T.BufferGeometry>(),materials=new Set<T.Material>(),textures=new Set<T.Texture>();
  const keep=<M extends T.Material>(m:M)=>{materials.add(m);return m};const tex=(t:T.Texture)=>{textures.add(t);return t};
- const stone=keep(new T.MeshStandardMaterial({color:0xb3b6ae,map:tex(stoneTexture()),bumpMap:tex(surfaceBump()),bumpScale:.023,roughness:.75}));
+ const stone=keep(new T.MeshStandardMaterial({color:0xadb3b5,map:tex(stoneTexture()),bumpMap:tex(surfaceBump()),bumpScale:.023,roughness:.75}));
  const stoneDark=keep(mat(P.stoneDark,.82)),cap=keep(mat(P.stoneLight,.57)),forest=keep(new T.MeshStandardMaterial({color:0xc1d5b9,map:tex(materialTexture("#16412f",.11)),roughness:.64}));
- const dark=keep(mat(P.forestDeep,.74)),wood=keep(new T.MeshStandardMaterial({color:0xb9bab4,map:tex(materialTexture("#898c84",.11)),bumpMap:tex(surfaceBump()),bumpScale:.008,roughness:.62})),black=keep(mat(P.black,.45)),gold=keep(mat(P.gold,.34,.6));
- const lamp=keep(new T.MeshStandardMaterial({color:0xffc878,emissive:0xffb745,emissiveIntensity:2.0,roughness:.4}));
+ const dark=keep(mat(P.forestDeep,.74)),wood=keep(new T.MeshStandardMaterial({color:0xc3c5bd,map:tex(materialTexture("#717571",.14)),bumpMap:tex(surfaceBump()),bumpScale:.008,roughness:.62})),black=keep(mat(P.black,.45)),gold=keep(mat(P.gold,.34,.6));
+ const lamp=keep(new T.MeshStandardMaterial({color:0xffc878,emissive:0xffb745,emissiveIntensity:1.75,roughness:.4}));
  const glow=keep(new T.MeshBasicMaterial({color:0xe8a748,transparent:true,opacity:.23,depthWrite:false}));
  const contactMap=tex(canvasTexture(128,128,c=>{const g=c.createRadialGradient(64,64,4,64,64,64);g.addColorStop(0,"rgba(0,0,0,.48)");g.addColorStop(.48,"rgba(0,0,0,.27)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(0,0,128,128)}));
  const contactMat=keep(new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false,opacity:.80}));const keyboardMat=keep(new T.MeshStandardMaterial({map:tex(canvasTexture(256,96,c=>{c.fillStyle="#13191a";c.fillRect(0,0,256,96);for(let row=0;row<4;row++)for(let col=0;col<12;col++){const x=7+col*20,y=5+row*21;c.fillStyle="#343c3d";c.fillRect(x,y,17,17);c.fillStyle="#5d6866";c.fillRect(x+2,y+2,13,2)}c.fillStyle="#485252";c.fillRect(62,87,132,5)})),roughness:.67}));
@@ -78,8 +78,9 @@ export function createPbrScene(canvas:HTMLCanvasElement){
   const [ax,az]=a,[bx,bz]=b,l=Math.hypot(bx-ax,bz-az);const group=new T.Group();group.position.set((ax+bx)/2,0,(az+bz)/2);group.rotation.y=-Math.atan2(bz-az,bx-ax);root.add(group);
   box(group,stoneDark,0,h/2,0,l,h,.25,.05);box(group,forest,0,h*.53,.14,l-.24,h*.82,.09,.025);
   box(group,stone,0,h+.04,0,l+.15,.16,.38,.045);box(group,dark,0,.15,.18,l,.3,.11,.03);box(group,gold,0,.31,.24,l-.25,.016,.024,.005);box(group,gold,0,h-.10,.25,l-.13,.052,.04,.012);box(group,lamp,0,h-.20,.257,l-.35,.032,.035,.008);
+  for(const v of [-.5,.5]){for(const yy of [h*.19,h*.38,h*.59]){box(group,stoneDark,v*l*.48,yy,.196,Math.max(.06,l*.46),.013,.026,.003,false)}}
   for(const x of [-l/2+.08,l/2-.08]){box(group,stone,x,h/2,.11,.18,h,.36,.025);for(const yy of [h*.26,h*.52,h*.76])box(group,stoneDark,x,yy,.302,.18,.022,.027,.005,false);box(group,lamp,x+(x<0?.11:-.11),h*.53,.31,.041,h*.45,.035,.008)}
-  if(!side){const border=box(group,dark,0,h-.43,.215,l-.42,.55,.1,.04);void border;const t=tex(labelTexture(name,sub,(l-.51)/.47));const m=keep(new T.MeshBasicMaterial({map:t}));const p=mesh(group,new T.PlaneGeometry(l-.51,.47),m,0,h-.43,.28,false);geom.set("label:"+geom.size,p.geometry)}
+  if(!side){const border=box(group,dark,0,h-.43,.215,l-.42,.55,.1,.04);box(group,forest,0,h-.77,.26,l-.55,.065,.02,.007,false);box(group,gold,0,h-.76,.285,l-.84,.017,.017,.004,false);void border;const t=tex(labelTexture(name,sub,(l-.51)/.47));const m=keep(new T.MeshBasicMaterial({map:t}));const p=mesh(group,new T.PlaneGeometry(l-.51,.47),m,0,h-.43,.28,false);geom.set("label:"+geom.size,p.geometry)}
   return group;
  }
  const screenMats=new Map<string,T.Material>();
@@ -104,11 +105,14 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  // Dark architectural perimeter behind the raised room, visible in the cutaway.
  box(root,stoneDark,0,1.62,-6.54,15.15,3.30,.19,.035);
  box(root,dark,0,1.7,-6.39,15.1,3.05,.10,.02);
+ // Real enclosing architectural piers, not a pasted background.
+ for(let i=0;i<9;i++){const x=-7.15+i*1.78;box(root,stoneDark,x,2.30,-6.38,.14,3.72,.18,.025);box(root,black,x+.82,2.43,-6.31,1.49,2.98,.04,.008,false);box(root,stoneDark,x+.82,.93,-6.27,1.49,.12,.12,.012);box(root,lamp,x+.82,1.22,-6.22,1.39,.025,.025,.007)}
+ for(const side of [-1,1]){const g=new T.Group();g.position.set(side*7.51,0,-3.4);root.add(g);box(g,stoneDark,0,1.5,0,.16,2.94,6.0,.015);for(let i=0;i<4;i++){const z=-2.8+i*1.49;box(g,black,-side*.1,1.75,z,.035,2.21,1.24,.015,false);box(g,stone,-side*.09,1.2,z+1.34,.12,2.40,.18,.022);box(g,lamp,-side*.17,1.51,z+.61,.027,.03,1.10,.006)}}
  for(let i=0;i<8;i++){const x=-7.25+i*2.06;box(root,stoneDark,x,1.72,-6.36,.13,3.28,.22,.018);box(root,gold,x+.09,1.04,-6.24,.025,1.24,.035,.005)}
  for(const side of [-1,1]){box(root,stoneDark,side*7.52,1.2,-4.50,.19,2.46,4.18,.04);box(root,dark,side*7.40,1.25,-4.50,.08,2.16,4.02,.018);box(root,lamp,side*7.34,1.73,-4.55,.027,.033,3.61,.005);for(let i=0;i<3;i++)box(root,stoneDark,side*7.40,1.2,-6.14+i*1.46,.24,2.50,.14,.02)}
  // Rear architectural arc and full-width intelligence display.
- const rear=panel("GLOBAL INTELLIGENCE",[-3.7,-6.02],[3.7,-6.02],3.82);display(rear,0,1.91,.25,6.87,1.93,"world");
- const leftWing=panel("",[-6.8,-4.85],[-3.7,-6.02],2.95,undefined,true),rightWing=panel("",[3.7,-6.02],[6.8,-4.85],2.95,undefined,true);display(leftWing,0,1.62,.25,2.45,1.19,"data");display(rightWing,0,1.62,.25,2.45,1.19,"data");
+ const rear=panel("GLOBAL INTELLIGENCE",[-4.38,-6.02],[4.38,-6.02],3.82);display(rear,0,1.95,.25,6.38,1.95,"world");display(rear,-3.63,1.95,.25,.97,1.95,"source");display(rear,3.63,1.95,.25,.97,1.95,"data");
+ const leftWing=panel("",[-6.8,-4.85],[-4.38,-6.02],2.95,undefined,true),rightWing=panel("",[4.38,-6.02],[6.8,-4.85],2.95,undefined,true);display(leftWing,0,1.62,.25,1.94,1.19,"data");display(rightWing,0,1.62,.25,1.94,1.19,"source");
  for(const s of [-1,1]){panel("",[s*7.0,-4.85],[s*7.5,-2.3],1.77,undefined,true);bookshelf(s*5.4,-5.23,0,.86);plant(s*6.42,-4.82,1.30)}
  // Three faceted research bays, open front; signed rear / angled side wall segments.
  function rotatedPoint(x:number,z:number,cx:number,cz:number,a:number):Point{const dx=x-cx,dz=z-cz;return [cx+Math.cos(a)*dx+Math.sin(a)*dz,cz-Math.sin(a)*dx+Math.cos(a)*dz]}
@@ -131,14 +135,15 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  // Curved central deliberation chamber; faceted stone architectural wall with glass front rail.
  const cx=0,cz=1.55,radius=2.55;
  for(let i=0;i<12;i++){const a=Math.PI+i*Math.PI/12,b=Math.PI+(i+1)*Math.PI/12;const pa:[number,number]=[Math.cos(a)*radius,cz+Math.sin(a)*radius],pb:[number,number]=[Math.cos(b)*radius,cz+Math.sin(b)*radius];const height=i===5||i===6?1.83:1.42;panel("",pa,pb,height,undefined,true)}
- const central=panel("SWARM",[-1.35,cz-radius+.16],[1.35,cz-radius+.16],2.20,"DECISION REVIEW");void central;
- cyl(root,stoneDark,cx,.10,cz,2.43,.17);cyl(root,stone,cx,.22,cz,2.39,.09);cyl(root,dark,cx,.28,cz,2.30,.055);cyl(root,stoneDark,cx,.49,cz,1.60,.46);cyl(root,gold,cx,.735,cz,1.80,.10);cyl(root,wood,cx,.80,cz,1.75,.08);cyl(root,gold,cx,.853,cz,1.35,.045);cyl(root,forest,cx,.878,cz,1.29,.035);
+ const central=panel("SWARM",[-1.45,cz-radius+.16],[1.45,cz-radius+.16],2.20,"DECISION REVIEW");void central;
+ for(const side of [-1,1]){const s=new T.Group();s.position.set(side*2.17,.82,cz-.88);s.rotation.y=side*-1.0;root.add(s);display(s,0,0,0,.75,.72,"data");box(s,stoneDark,0,-.50,0,.78,.17,.09,.016)}
+ cyl(root,stoneDark,cx,.10,cz,2.43,.17);cyl(root,stone,cx,.22,cz,2.39,.09);cyl(root,dark,cx,.28,cz,2.30,.055);cyl(root,stoneDark,cx,.49,cz,1.40,.46);cyl(root,gold,cx,.735,cz,1.65,.10);cyl(root,wood,cx,.80,cz,1.60,.08);cyl(root,gold,cx,.853,cz,1.25,.045);cyl(root,forest,cx,.878,cz,1.20,.035);
  // Decorative fine-ring center surface with exact brand-neutral emblem treatment (no substitute logo).
- for(const r of [1.16,.86,.43]){const tor=mesh(root,cached("ring:"+r,()=>new T.TorusGeometry(r,.012,6,64)),gold,cx,.903,cz,false);tor.rotation.x=Math.PI/2}
+ for(const r of [1.10,.81,.40]){const tor=mesh(root,cached("ring:"+r,()=>new T.TorusGeometry(r,.012,6,64)),gold,cx,.903,cz,false);tor.rotation.x=Math.PI/2}
  const logoImage=document.querySelector<HTMLImageElement>(".tr-brand img");
- if(logoImage?.complete&&logoImage.naturalWidth>0){const logoTexture=tex(new T.Texture(logoImage));logoTexture.colorSpace=T.SRGBColorSpace;logoTexture.needsUpdate=true;const logoM=keep(new T.MeshBasicMaterial({map:logoTexture,transparent:false}));const logoPlane=mesh(root,cached("logo-exact",()=>new T.PlaneGeometry(1.56,1.56*logoImage.naturalHeight/logoImage.naturalWidth)),logoM,cx,.920,cz,false);logoPlane.rotation.x=-Math.PI/2}
- for(let i=0;i<8;i++){const a=(i/8)*Math.PI*2,x=Math.sin(a),z=Math.cos(a);chair(root,cx+x*2.08,cz+z*2.08,a);const g=new T.Group();g.position.set(cx+x*1.51,.873,cz+z*1.51);g.rotation.y=a+Math.PI;root.add(g);display(g,0,.12,0,.43,.22,"data")}
- for(let i=0;i<14;i++){const a=i*Math.PI/14,b=(i+1)*Math.PI/14;const pa:[number,number]=[Math.cos(a)*2.57,cz+Math.sin(a)*2.57],pb:[number,number]=[Math.cos(b)*2.57,cz+Math.sin(b)*2.57];if(i===6||i===7)continue;segment(pa,pb,gold,.43,.048,.045);segment(pa,pb,gold,.14,.04,.04);const x=pa[0],z=pa[1];box(root,gold,x,.30,z,.038,.39,.038,.008,false)}
+ if(logoImage?.complete&&logoImage.naturalWidth>0){const logoTexture=tex(new T.Texture(logoImage));logoTexture.colorSpace=T.SRGBColorSpace;logoTexture.needsUpdate=true;const logoM=keep(new T.MeshBasicMaterial({map:logoTexture,transparent:false}));const logoPlane=mesh(root,cached("logo-exact",()=>new T.PlaneGeometry(1.42,1.42*logoImage.naturalHeight/logoImage.naturalWidth)),logoM,cx,.920,cz,false);logoPlane.rotation.x=-Math.PI/2}
+ for(let i=0;i<8;i++){const a=(i/8)*Math.PI*2,x=Math.sin(a),z=Math.cos(a);chair(root,cx+x*2.08,cz+z*2.08,a);const g=new T.Group();g.position.set(cx+x*1.40,.873,cz+z*1.40);g.rotation.y=a+Math.PI;root.add(g);display(g,0,.12,0,.43,.22,"data")}
+ for(let i=0;i<14;i++){const a=i*Math.PI/14,b=(i+1)*Math.PI/14;const pa:[number,number]=[Math.cos(a)*2.57,cz+Math.sin(a)*2.57],pb:[number,number]=[Math.cos(b)*2.57,cz+Math.sin(b)*2.57];if(i===6||i===7)continue;segment(pa,pb,glass,.28,.032,.39,root,.004);segment(pa,pb,gold,.49,.048,.045);segment(pa,pb,gold,.14,.04,.04);const x=pa[0],z=pa[1];box(root,gold,x,.30,z,.038,.39,.038,.008,false)}
  // Right side rooms are inset and angled, open readable fronts; no fictitious metrics.
  const riskWall=panel("RISK REVIEW GATE",[5.75,-1.86],[7.39,-.93],2.53);display(riskWall,0,1.03,.25,1.25,1.06,"risk");box(root,stone,6.61,.10,-.28,1.55,.18,1.45,.045);desk(6.60,-.55,-.40,1.17,"risk",.20);chair(root,6.90,.10,-.40,.20);
  const executionWall=panel("PAPER ORDERS",[5.03,1.20],[7.48,1.95],2.40);display(executionWall,0,1.04,.25,1.7,.90,"data");desk(6.86,2.82,-.23,1.15);chair(root,7.04,3.53,-.23);
@@ -158,9 +163,9 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  // Low backdrop with inset vertical wall lights; no static background image.
  for(const x of [-7.0,7.0]){const g=panel("",[x,-5.15],[x,1.8],.72,undefined,true);void g}
  // Physically based area-like fill, warm key with true cast shadows and studio rim.
- scene.add(new T.HemisphereLight(0xe6e7e2,0x323631,.94));
- const key=new T.DirectionalLight(0xffe6cb,1.85);key.position.set(-7,14,9);key.castShadow=true;key.shadow.mapSize.set(1536,1536);key.shadow.camera.left=-11;key.shadow.camera.right=11;key.shadow.camera.top=11;key.shadow.camera.bottom=-11;key.shadow.camera.near=.5;key.shadow.camera.far=40;key.shadow.bias=-.00025;key.shadow.normalBias=.025;key.shadow.radius=3;scene.add(key);scene.add(key.target);
- const rim=new T.DirectionalLight(0xd9e5db,.86);rim.position.set(7,9,-8);scene.add(rim);const warm=new T.PointLight(0xffa84a,17,15,2);warm.position.set(0,4,-4.2);scene.add(warm);for(const [x,y,z] of [[-4.65,2.2,-2.9],[0,2.3,-2.9],[4.65,2.2,-2.9],[0,2.0,1.5],[-4.2,2.1,4.65],[4.2,2.1,4.7]]){const practical=new T.PointLight(0xffba6c,8.2,3.7,2);practical.position.set(x,y,z);scene.add(practical)}
+ scene.add(new T.HemisphereLight(0xe6e7e2,0x212820,.69));
+ const key=new T.DirectionalLight(0xffe6cb,1.46);key.position.set(-7,14,9);key.castShadow=true;key.shadow.mapSize.set(1536,1536);key.shadow.camera.left=-11;key.shadow.camera.right=11;key.shadow.camera.top=11;key.shadow.camera.bottom=-11;key.shadow.camera.near=.5;key.shadow.camera.far=40;key.shadow.bias=-.00025;key.shadow.normalBias=.025;key.shadow.radius=3;scene.add(key);scene.add(key.target);
+ const rim=new T.DirectionalLight(0xd9e5db,.64);rim.position.set(7,9,-8);scene.add(rim);const warm=new T.PointLight(0xffa84a,17,15,2);warm.position.set(0,4,-4.2);scene.add(warm);for(const [x,y,z] of [[-4.65,2.2,-2.9],[0,2.3,-2.9],[4.65,2.2,-2.9],[0,2.0,1.5],[-4.2,2.1,4.65],[4.2,2.1,4.7]]){const practical=new T.PointLight(0xffba6c,13.0,4.2,2);practical.position.set(x,y,z);scene.add(practical)}
  batch(root,true);
  // Each visible robot is an explicitly synthetic persona. Movement only when the fixture event names it.
  type Bot={group:T.Group;head:T.Group;legs:T.Group[];shins:T.Group[];arms:T.Group[];forearms:T.Group[];ring:T.Mesh;agent:(typeof agents)[number]};
