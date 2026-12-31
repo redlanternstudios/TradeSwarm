@@ -1,11 +1,11 @@
 import {cameraLerp,clampZoom} from "./camera";
-import {agents,deskNames,positionFor,poseFor,type AgentId,type Desk,type FloorEvent} from "./model";
+import {agents,deskNames,positionFor,poseFor,type AgentId,type Desk,type FloorEvent,type RenderAgent} from "./model";
 type V=[number,number,number];
 type M=Float32Array;
 type Mesh={buffer:WebGLBuffer;count:number};
 type Color=[number,number,number];
 type Object3={mesh:Mesh;matrix:M;color:Color};
-export type Marker={id:AgentId|Desk;kind:"desk"|"agent";text:string;x:number;y:number};
+export type Marker={id:string;kind:"desk"|"agent";text:string;x:number;y:number};
 const col=(s:string):Color=>[parseInt(s.slice(1,3),16)/255,parseInt(s.slice(3,5),16)/255,parseInt(s.slice(5,7),16)/255];
 const subtract=(a:V,b:V):V=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const cross=(a:V,b:V):V=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -17,7 +17,7 @@ function multiply(a:M,b:M):M{const out=new Float32Array(16);for(let c=0;c<4;c++)
 function transform(x:number,y:number,z:number,sx:number,sy:number,sz:number,ry=0):M{const c=Math.cos(ry),s=Math.sin(ry);return new Float32Array([c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,x,y,z,1])}
 const P={stone:"#b9a98b",cream:"#f0e1c3",dark:"#102c24",forest:"#24463a",green:"#456b54",gold:"#d7ac62",led:"#ffdf89",black:"#131d1b",screen:"#10241f",mid:"#725b3e",wood:"#b38f64",light:"#e4d1b1"};
 const deskMarkers:Record<Desk,V>={intelligence:[0,2.75,-5.55],equities:[-4.8,2.0,-3.3],options:[-.1,2.1,-3.3],crypto:[4.7,2.0,-3.3],swarm:[0,.25,2.45],risk:[5.65,1.85,-.9],execution:[5.65,1.60,2.6],lab:[-4.9,1.7,2.4],reconciliation:[1.85,1.60,3.75]};
-export function createScene(canvas:HTMLCanvasElement){
+export function createScene(canvas:HTMLCanvasElement,roster:readonly RenderAgent[]=agents){
  const context=canvas.getContext("webgl",{alpha:true,antialias:true,preserveDrawingBuffer:true});if(!context)return null; const gl=context;
  const shader=(type:number,source:string)=>{const object=gl.createShader(type)!;gl.shaderSource(object,source);gl.compileShader(object);if(!gl.getShaderParameter(object,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(object)||"Shader failed");return object};
  const vs=shader(gl.VERTEX_SHADER,"attribute vec3 aPos;attribute vec3 aNormal;uniform mat4 uM,uVP;varying float light;void main(){vec3 scale=vec3(length(uM[0].xyz),length(uM[1].xyz),length(uM[2].xyz));vec3 n=normalize(mat3(uM)*(aNormal/(scale*scale)));light=0.53+0.47*max(dot(n,normalize(vec3(-0.45,0.95,0.7))),0.0);gl_Position=uVP*uM*vec4(aPos,1.0);}");
@@ -89,12 +89,12 @@ export function createScene(canvas:HTMLCanvasElement){
  }
  function project([x,y,z]:V):[number,number]{const a=[x,y,z,1],v=[0,0,0,0];for(let i=0;i<4;i++)for(let k=0;k<4;k++)v[i]+=vp[k*4+i]*a[k];return [(v[0]/v[3]*.5+.5)*100,(.5-v[1]/v[3]*.5)*100]}
  return {
- render({angle=0,focus,selected,event,progress=0,reduceMotion=false,showDemoRoster=true,zoomScale=1,cameraProgress=1}:{angle?:number;focus?:Desk;selected:AgentId;event?:FloorEvent;progress?:number;reduceMotion?:boolean;showDemoRoster?:boolean;zoomScale?:number;cameraProgress?:number}):Marker[]{
+ render({angle=0,focus,selected,event,progress=0,reduceMotion=false,showDemoRoster=true,zoomScale=1,cameraProgress=1}:{angle?:number;focus?:Desk;selected:string;event?:FloorEvent;progress?:number;reduceMotion?:boolean;showDemoRoster?:boolean;zoomScale?:number;cameraProgress?:number}):Marker[]{
  const ratio=Math.min(2,window.devicePixelRatio||1),width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}gl.viewport(0,0,width,height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const desired=focus?deskMarkers[focus]:[0,.7,0] as V,targetAngle=angle+.13,targetWidth=(focus?8.5:17.1)*clampZoom(zoomScale),targetHeight=(focus?5.5:10.5)*clampZoom(zoomScale),key=[focus||"floor",targetAngle,targetWidth].join(":");if(key!==cameraKey){cameraStart={angle:cameraAngle,target:[...cameraTarget] as V,width:cameraWidth,height:cameraHeight};cameraKey=key}const t=reduceMotion?1:cameraProgress;cameraAngle=cameraLerp(cameraStart.angle,targetAngle,t);cameraTarget=cameraStart.target.map((v,i)=>cameraLerp(v,desired[i],t)) as V;cameraWidth=cameraLerp(cameraStart.width,targetWidth,t);cameraHeight=cameraLerp(cameraStart.height,targetHeight,t);const a=cameraAngle,aspect=width/height,target=cameraTarget,viewH=Math.max(cameraHeight,cameraWidth/aspect);
  vp=multiply(ortho(viewH*aspect,viewH),look([Math.sin(a)*24+target[0],13.8+target[1],Math.cos(a)*24+target[2]],target));gl.uniformMatrix4fv(vpLoc,false,vp);world.forEach(draw);
  const markers:Marker[]=Object.entries(deskMarkers).map(([id,p])=>{const [x,y]=project(p);return {id:id as Desk,kind:"desk",text:deskNames[id as Desk],x,y}});
- for(const agent of agents){if(!showDemoRoster)continue;const [x,z]=positionFor(agent,event,progress,reduceMotion);robot(x,z,selected===agent.id,poseFor(agent,event,progress,reduceMotion)==="walk"?progress:0);const [px,py]=project([x,1.47,z]);let markerY=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-markerY)<3.3))break;markerY+=3.6}markers.push({id:agent.id,kind:"agent",text:agent.label,x:px,y:markerY})}
+ for(const agent of roster){if(!showDemoRoster)continue;const [x,z]=positionFor(agent,event,progress,reduceMotion);robot(x,z,selected===agent.id,poseFor(agent,event,progress,reduceMotion)==="walk"?progress:0);const [px,py]=project([x,1.47,z]);let markerY=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-markerY)<3.3))break;markerY+=3.6}markers.push({id:agent.id,kind:"agent",text:agent.label,x:px,y:markerY})}
  return markers;
  },
  dispose(){buffers.forEach(b=>gl.deleteBuffer(b));gl.deleteProgram(pr);gl.deleteShader(vs);gl.deleteShader(fs)}

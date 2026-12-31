@@ -4,6 +4,7 @@ export type Desk = "equities"|"options"|"crypto"|"intelligence"|"risk"|"executio
 export type AgentId = "atlas"|"vega"|"nova"|"oracle"|"sentinel"|"relay"|"forge"|"audit"|"robby"|"truth"|"brain";
 export type Mode = "RoryWords"|"Analyst"|"Engineering";
 export type FloorAgent = {id:AgentId;name:string;label:string;routeKey:string;role:string;canonicalRole:string;roleSource:"observed-wire-role"|"fixture-only-role";desk:Desk;home:[number,number]};
+export type RenderAgent=Omit<FloorAgent,"id">&{id:string};
 /** Observed wire role names are immutable identifiers, not prose. Unreached fixture roles do not represent a real roster. */
 export const agents:readonly FloorAgent[] = [
  {id:"atlas",name:"Stock Trend Research",label:"Stock Trends",routeKey:"stock-trend-research",role:"Reviews company and price evidence",canonicalRole:"EquityResearch",roleSource:"observed-wire-role",desk:"equities",home:[-4.597,-1.987]},
@@ -59,7 +60,7 @@ export function answerFounderQuestion(feed:Feed,agent:AgentId,cursor:number,ques
  return feed.events.slice(0,cursor+1).findLast(e=>e.agent==="sentinel"&&e.kind==="block")?.why||"No risk-block example has been reached at this replay point.";
 }
 export function agentEvent(feed:Feed,agent:AgentId,cursor:number){return feed.events.slice(0,cursor+1).findLast(e=>e.agent===agent)}
-export function positionFor(agent:FloorAgent,event:FloorEvent|undefined,progress:number,reduceMotion:boolean):[number,number]{
+export function positionFor(agent:RenderAgent,event:FloorEvent|undefined,progress:number,reduceMotion:boolean):[number,number]{
  if(reduceMotion||event?.agent!==agent.id)return agent.home;
  if(event.choreography?.kind==="handoff"&&event.wireRef.eventType==="task.handoff"&&event.choreography.receiptId===event.wireRef.receiptId){
   const path=[agent.home,...event.choreography.waypoints];const p=Math.max(0,Math.min(1,progress));if(p===0||p===1)return agent.home;if(p>=.45&&p<=.65)return path[path.length-1];
@@ -75,7 +76,7 @@ export function advanceReplayProgress(previous:number,elapsedMs:number,durationM
  if(!Number.isFinite(previous)||!Number.isFinite(elapsedMs)||!Number.isFinite(durationMs)||durationMs<=0)return 0;
  const p=Math.max(0,Math.min(1,previous));return Math.min(1,p+Math.min(.10,Math.max(0,elapsedMs)/durationMs));
 }
-export function poseFor(agent:FloorAgent,event:FloorEvent|undefined,progress:number,reduceMotion:boolean):"idle"|"walk"|"handoff"|"message"{
+export function poseFor(agent:RenderAgent,event:FloorEvent|undefined,progress:number,reduceMotion:boolean):"idle"|"walk"|"handoff"|"message"{
  if(reduceMotion||event?.agent!==agent.id||progress<=0||progress>=1)return "idle";
  if(event.choreography?.receiptId===event.wireRef.receiptId){
   if(event.choreography?.kind==="message"&&event.message&&event.message.receiptId===event.wireRef.receiptId&&["message.sent","message.received"].includes(event.wireRef.eventType))return progress>.12&&progress<.88?"message":"idle";

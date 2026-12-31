@@ -1,14 +1,14 @@
 import * as T from "three";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
-import {agents,deskNames,positionFor,poseFor,type AgentId,type Desk,type FloorEvent} from "./model";
+import {agents,deskNames,positionFor,poseFor,type AgentId,type Desk,type FloorEvent,type RenderAgent} from "./model";
 import type {Marker} from "./scene-basic";
 import {landPolygons} from "./world-map";
 import {cameraLerp,clampZoom} from "./camera";
 import type {RoomModels} from "./assets";
 import architectureLayout from "./assets/architecture-layout.json";
 type V=[number,number,number]; type Point=[number,number];
-type RenderArgs={angle?:number;focus?:Desk;selected:AgentId;event?:FloorEvent;progress?:number;reduceMotion?:boolean;showDemoRoster?:boolean;zoomScale?:number;cameraProgress?:number};
+type RenderArgs={angle?:number;focus?:Desk;selected:string;event?:FloorEvent;progress?:number;reduceMotion?:boolean;showDemoRoster?:boolean;zoomScale?:number;cameraProgress?:number};
 const P={stone:0x92918b,stoneLight:0x92958d,stoneDark:0x4b5150,forest:0x103b2c,forestDeep:0x10251d,green:0x285440,wood:0xa7a293,gold:0xb98b40,light:0xffcf78,cream:0xede5d4,black:0x141c1b,visor:0x071711,screen:0x0f211d};
 const roomAnchors:Record<Desk,V>={intelligence:[0,3.43,-5.75],equities:[-4.98,2.55,-3.67],options:[0,2.6,-3.55],crypto:[4.98,2.55,-3.67],swarm:[0,1.77,-.56],risk:[6.65,2.6,-.85],execution:[6.3,2.5,1.85],lab:[-4.31,2.25,4.35],reconciliation:[4.29,2.25,4.4]};
 const roomFocus:Record<Desk,V>={intelligence:[0,1.0,-5.1],equities:[-4.8,.8,-2.5],options:[0,.8,-2.4],crypto:[4.3,.8,-2.2],swarm:[0,.65,1.55],risk:[6.15,.7,.0],execution:[6.2,.7,2.65],lab:[-4.4,.7,5.75],reconciliation:[4.15,.7,5.8]};
@@ -40,7 +40,7 @@ function screenTexture(kind:"world"|"data"|"risk"|"ledger"|"lab"|"source"|"termi
  for(let i=0;i<4;i++){c.fillStyle="#153b2e";c.fillRect(25,145+i*77,974,62);c.fillStyle="#e8e8e8";c.font="500 29px Arial";c.fillText(lines[i],48,185+i*77);c.fillStyle="#CBA96E";c.textAlign="right";c.fillText("WAIT",970,185+i*77);c.textAlign="left"}
  }
  })}
-export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels){
+export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels,roster:readonly RenderAgent[]=agents){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:"high-performance"});
  renderer.setPixelRatio(Math.min(canvas.clientWidth<650?1:1.25,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,110),root=new T.Group();scene.add(root);const shell=models?.architecture;canvas.dataset.authoredAssets=shell?"robot-workstation-library-architecture":models?"robot-workstation-library":"procedural-fallback";if(shell)root.add(shell.clone(true));
@@ -174,9 +174,9 @@ export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels){
  const rim=new T.DirectionalLight(0xd9e5db,.64);rim.position.set(7,9,-8);scene.add(rim);const warm=new T.PointLight(0xffa84a,17,15,2);warm.position.set(0,4,-4.2);scene.add(warm);for(const [x,y,z] of [[-4.65,2.2,-2.9],[0,2.3,-2.9],[4.65,2.2,-2.9],[0,2.0,1.5],[-4.2,2.1,4.65],[4.2,2.1,4.7]]){const practical=new T.PointLight(0xffba6c,13.0,4.2,2);practical.position.set(x,y,z);scene.add(practical)}
  batch(root,true);
  // Each visible robot is an explicitly synthetic persona. Movement only when the fixture event names it.
- type Bot={group:T.Group;head:T.Object3D;legs:T.Object3D[];shins:T.Object3D[];arms:T.Object3D[];forearms:T.Object3D[];ring:T.Mesh;agent:(typeof agents)[number]};
+ type Bot={group:T.Group;head:T.Object3D;legs:T.Object3D[];shins:T.Object3D[];arms:T.Object3D[];forearms:T.Object3D[];ring:T.Mesh;agent:RenderAgent};
  const bots:Bot[]=[];
- for(const agent of agents){
+ for(const agent of roster){
  const g=new T.Group();root.add(g);const ring=mesh(g,cached("selectionRing",()=>new T.TorusGeometry(.35,.023,8,36)),lamp,0,.065,0,false);ring.rotation.x=Math.PI/2;ring.visible=false;
  if(models){const body=models.robot.getObjectByName("RobotBody")!.clone(true);g.add(body);const get=(name:string)=>body.getObjectByName(name)!;const pair=(base:string)=>[get(base+"_L"),get(base+"_R")];const arms=pair("Arm");arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*.10);bots.push({group:g,head:get("RobotHead"),legs:pair("Leg"),shins:pair("Shin"),arms,forearms:pair("Forearm"),ring,agent});continue}
  const body=new T.Group();g.add(body);ell(body,joint,0,.68,0,.30,.37,.23);ell(body,cream,0,.85,0,.43,.47,.31);for(const x of [-.19,.19])box(body,robotGold,x,.86,.02,.045,.24,.17,.018);ell(body,robotGold,0,.57,.015,.33,.16,.24);box(body,cream,0,.89,.151,.30,.26,.055,.045);box(body,joint,0,.86,.181,.11,.15,.037,.023);ell(body,robotGold,0,.94,.191,.063,.063,.028);cyl(body,joint,0,1.10,0,.067,.13);
@@ -215,15 +215,15 @@ export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels){
  for(const bot of bots){const a=bot.agent;bot.group.visible=showDemoRoster;if(!showDemoRoster)continue;const [x,z]=positionFor(a,event,progress,reduceMotion);const pose=poseFor(a,event,progress,reduceMotion),moving=pose==="walk",handoff=pose==="handoff",calling=pose==="message";bot.group.position.set(x,0,z);bot.ring.visible=a.id===selected;if(pose!=="idle")activePoses.push({agent:a.id,actorId:event?.wireRef.actorId,pose,receiptId:event?.wireRef.receiptId,x:+x.toFixed(3),z:+z.toFixed(3)});
  // Idle demo desk occupants sit, not animate. Actual replay movement derives only from validated event.
  const seated=!moving&&!handoff&&["equities","options","crypto","intelligence","lab","reconciliation","risk","execution","swarm"].includes(a.desk);
- bot.group.rotation.y=seated?(a.desk==="swarm"?Math.atan2(-x,1.55-z):Math.PI+(a.desk==="equities"?.22:a.desk==="crypto"?-.22:a.desk==="risk"?-.35:a.desk==="execution"?-.22:a.desk==="lab"?.12:a.desk==="reconciliation"?-.12:0)):(()=>{const from=positionFor(a,event,Math.max(0,progress-.015),false),to=positionFor(a,event,Math.min(1,progress+.015),false);const recipientId=event?.choreography?.kind==="handoff"?event.choreography.recipient:undefined,recipient=agents.find(v=>v.id===recipientId);return moving?Math.atan2(to[0]-from[0],to[1]-from[1]):handoff&&recipient?Math.atan2(recipient.home[0]-x,recipient.home[1]-z):0})();
+ bot.group.rotation.y=seated?(a.desk==="swarm"?Math.atan2(-x,1.55-z):Math.PI+(a.desk==="equities"?.22:a.desk==="crypto"?-.22:a.desk==="risk"?-.35:a.desk==="execution"?-.22:a.desk==="lab"?.12:a.desk==="reconciliation"?-.12:0)):(()=>{const from=positionFor(a,event,Math.max(0,progress-.015),false),to=positionFor(a,event,Math.min(1,progress+.015),false);const recipientId=event?.choreography?.kind==="handoff"?event.choreography.recipient:undefined,recipient=roster.find(v=>v.id===recipientId);return moving?Math.atan2(to[0]-from[0],to[1]-from[1]):handoff&&recipient?Math.atan2(recipient.home[0]-x,recipient.home[1]-z):0})();
  const homeElevation=a.desk==="intelligence"?.36:a.desk==="risk"?.20:0,elevation=seated?homeElevation:homeElevation*Math.max(0,1-progress*12,1-(1-progress)*12);bot.group.position.y=elevation+(seated?-.025:0);const body=bot.group.children[1];body.position.y=seated?-.04:0;
  bot.legs.forEach((l,i)=>{l.rotation.x=seated?-1.25:moving?Math.sin(progress*Math.PI*8+(i?Math.PI:0))*.42:0});bot.shins.forEach((l,i)=>{l.rotation.x=seated?1.25:moving?Math.max(0,Math.sin(progress*Math.PI*8+(i?Math.PI:0)))*.40:0});
  bot.arms.forEach((a,i)=>{a.rotation.x=calling&&i===1?-1.18:handoff&&i===1?-.85:seated?-.35:moving?Math.sin(progress*Math.PI*8+(i?0:Math.PI))*.35:0});bot.forearms.forEach((a,i)=>{a.rotation.x=calling&&i===1?-1.24:handoff&&i===1?-.75:seated?-1.05:-.13});bot.head.rotation.y=calling?.18:handoff?.20:0;
  const [rawX,py]=project([x,(seated?1.48:1.62)+elevation,z]);const px=rawX+(a.desk==="options"?5.4:0);let my=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-my)<3.3))break;my+=3.6}markers.push({id:a.id,kind:"agent",text:a.label,x:px,y:my});
  }
- canvas.dataset.replayMotion=JSON.stringify(activePoses);
+ canvas.dataset.replayMotion=JSON.stringify(activePoses);canvas.dataset.visibleActorIds=JSON.stringify(bots.filter(b=>b.group.visible).map(b=>b.agent.id));
  const poseKey=[showDemoRoster,event?.destination||event?.choreography?event.id:"static",event?.destination||event?.choreography?progress.toFixed(1):"0"].join(":");renderer.shadowMap.needsUpdate=shadowOnce||lastPose!==poseKey;lastPose=poseKey;shadowOnce=false;
- renderer.render(scene,camera);canvas.dataset.renderer="three-pbr";canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.cpuRenderMs=String(Math.round(performance.now()-renderStarted));canvas.dataset.cameraPosition=camera.position.toArray().map(v=>v.toFixed(5)).join(",");return markers;
+ renderer.render(scene,camera);canvas.dataset.selectedActorId=showDemoRoster&&bots.some(b=>b.agent.id===selected)?selected:"";canvas.dataset.renderer="three-pbr";canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.cpuRenderMs=String(Math.round(performance.now()-renderStarted));canvas.dataset.cameraPosition=camera.position.toArray().map(v=>v.toFixed(5)).join(",");return markers;
  }
  return {render,portrait,dispose(){root.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose()}});geom.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose()}};
 }
