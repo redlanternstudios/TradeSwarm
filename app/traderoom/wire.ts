@@ -2,6 +2,7 @@
  * Transport remains intentionally disconnected. Never compute cash from events.
  */
 import {z} from "zod";
+import type {FloorEvent,FloorAgent,Feed} from "./model";
 export const wireEventSchema=z.strictObject({
  event_id:z.string().uuid(),run_id:z.string().uuid(),sequence:z.number().int().min(1),
  event_type:z.enum(["assigned","evidence.validated","evidence.rejected","debate.completed","challenger.rejected","handoff","worker.offline","idle","risk.passed","risk.blocked","intent.claimed","paper_fill.recorded","intent.blocked","intent.skipped","reconciliation.ok","reconciliation.mismatch","paused","resumed","killed","run.ended"]),
@@ -11,19 +12,24 @@ export const wireEventSchema=z.strictObject({
  task_id:z.string().nullable().optional(),entity_id:z.string().nullable().optional(),correlation_id:z.string().nullable().optional(),causation_id:z.string().nullable().optional(),receipt_id:z.string().nullable().optional(),failure_reason:z.string().nullable().optional(),summary:z.string().max(280).optional(),
 });
 export type WireEvent=z.infer<typeof wireEventSchema>;
-export type WireState={runId:string;lastSequence:number;seen:ReadonlySet<string>;events:readonly WireEvent[];needsSnapshot:boolean};
-export function initialWireState(runId:string):WireState{return {runId,lastSequence:0,seen:new Set(),events:[],needsSnapshot:false}}
-export function applyWire(state:WireState,input:unknown):{status:"applied"|"duplicate"|"gap"|"foreign_run"|"invalid";state:WireState}{
- const parsed=wireEventSchema.safeParse(input);if(!parsed.success)return {status:"invalid",state};const ev=parsed.data;
+export type WireState={runId:string;lastSequence:number;seen:ReadonlySet<string>;events:readonly WireEvent[];needsSnapshot:boolean;needsReplay:boolean};
+export function initialWireState(runId:string):WireState{return {runId,lastSequence:0,seen:new Set(),events:[],needsSnapshot:false,needsReplay:false}}
+export function applyWire(state:WireState,input:unknown):{status:"applied"|"duplicate"|"gap"|"conflict"|"foreign_run"|"invalid";state:WireState}{
+ const hold=()=>({...state,needsSnapshot:true,needsReplay:true});
+ const parsed=wireEventSchema.safeParse(input);if(!parsed.success)return {status:"invalid",state:hold()};const ev=parsed.data;
  if(ev.run_id!==state.runId)return {status:"foreign_run",state};
- if(state.seen.has(ev.event_id)||ev.sequence<=state.lastSequence)return {status:"duplicate",state};
- if(ev.sequence!==state.lastSequence+1)return {status:"gap",state};
+ const byId=state.events.find(e=>e.event_id===ev.event_id),bySequence=state.events.find(e=>e.sequence===ev.sequence);
+ if(byId||bySequence||ev.sequence<=state.lastSequence){
+  if(byId&&bySequence&&byId.event_id===bySequence.event_id&&JSON.stringify(byId)===JSON.stringify(ev))return {status:"duplicate",state};
+  return {status:"conflict",state:hold()};
+ }
+ if(ev.sequence!==state.lastSequence+1)return {status:"gap",state:hold()};
  const seen=new Set(state.seen);seen.add(ev.event_id);
  return {status:"applied",state:{...state,lastSequence:ev.sequence,seen,events:[...state.events,ev],needsSnapshot:state.needsSnapshot||ev.event_type==="paper_fill.recorded"||ev.event_type.startsWith("reconciliation.")}};
 }
 export function connectionBadge(mode:"DEMO"|"REPLAY"|"LIVE",connected:boolean,lastHeartbeatMs:number,nowMs:number){
  if(mode==="DEMO")return "DEMO";if(mode==="REPLAY")return "REPLAY";
- if(!connected)return "DISCONNECTED";return nowMs-lastHeartbeatMs>=15000?"STALE":"LIVE PAPER";
+ if(!connected)return "DISCONNECTED";if(!Number.isFinite(lastHeartbeatMs)||!Number.isFinite(nowMs)||lastHeartbeatMs<=0||nowMs<lastHeartbeatMs)return "STALE";return nowMs-lastHeartbeatMs>=15000?"STALE":"LIVE PAPER";
 }
 const DEMO_RUN="11111111-1111-4111-8111-111111111111";
 const base={run_id:DEMO_RUN,payload_version:1 as const};
@@ -39,3 +45,18 @@ export function projectDemoWire(){
  return state.events;
 }
 
+
+/** Bind illustrative presentation to exact known fixture events. Never merge by array position, never infer missing facts. */
+export function bindDemoFloorEvents(planned:readonly FloorEvent[],roster:readonly FloorAgent[],events:readonly unknown[]):Feed{
+ const unavailable:Feed={kind:"unavailable",reason:"Demo evidence failed exact identity validation",events:[]};
+ if(events.length!==planned.length)return unavailable;
+ const byId=new Map<string,WireEvent>();
+ for(const raw of events){const result=wireEventSchema.safeParse(raw);if(!result.success||byId.has(result.data.event_id))return unavailable;byId.set(result.data.event_id,result.data)}
+ const result:FloorEvent[]=[];
+ for(const p of planned){const r=p.wireRef,ev=byId.get(r.eventId),agent=roster.find(a=>a.id===p.agent);
+  if(!ev||!agent||agent.roleSource!=="observed-wire-role"||agent.canonicalRole!==r.agentRole||ev.run_id!==r.runId||ev.sequence!==r.sequence||ev.event_type!==r.eventType||ev.agent_role!==r.agentRole||ev.occurred_at!==r.occurredAt||ev.summary!==p.title||ev.occurred_at.slice(11,16)!==p.tick)return unavailable;
+  if(result.some(f=>f.wireRef.eventId===r.eventId)||r.sequence!==result.length+1)return unavailable;
+  result.push(p);
+ }
+ return {kind:"demo",events:result};
+}

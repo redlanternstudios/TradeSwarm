@@ -20,19 +20,41 @@ export const agents:readonly FloorAgent[] = [
 ];
 export function findAgentRoute(route?:string){return agents.find(a=>a.routeKey===route||a.id===route)}
 export function roleLabel(canonicalRole:string){return agents.find(a=>a.canonicalRole===canonicalRole)?.name||"Unverified work role"}
-export type FloorEvent={ id:string;agent:AgentId;tick:string;kind:"note"|"review"|"block"|"receipt";title:string;why:string;next:string;source:string;destination?:[number,number];facts:readonly {label:string;value:string}[] };
+export type FloorEvent={ id:string;wireRef:{eventId:string;runId:string;sequence:number;eventType:string;agentRole:string;occurredAt:string};agent:AgentId;tick:string;kind:"note"|"review"|"block"|"receipt";title:string;why:string;next:string;source:string;destination?:[number,number];facts:readonly {label:string;value:string}[] };
 const source="Synthetic UI fixture · not market data";
 export const fixture:readonly FloorEvent[]=[
- {id:"DEMO-001",agent:"oracle",tick:"00:01",kind:"note",title:"Research note ready for review",why:"A sample catalyst is staged for the demo; no real market claim is made.",next:"Await an evidenced handoff to the desks; no delivery recorded.",source,facts:[{label:"Evidence",value:"Illustrative only"}]},
- {id:"DEMO-002",agent:"atlas",tick:"00:03",kind:"review",title:"Stocks research checks the note",why:"The example shows how a desk requests more evidence before a decision.",next:"Await an evidenced independent risk review.",source,facts:[{label:"Result",value:"Needs evidence"}],destination:[-3.55,-1.97]},
- {id:"DEMO-003",agent:"sentinel",tick:"00:05",kind:"block",title:"Risk stopped a sample order",why:"The example estimates $25 of possible loss against a $10 order limit.",next:"No paper order was sent. Review the blocked example and reason.",source,facts:[{label:"Estimated loss",value:"$25 (example)"},{label:"Limit",value:"$10 (example)"},{label:"Reason code",value:"RISK_LIMIT_EXCEEDED"}]},
- {id:"DEMO-004",agent:"audit",tick:"00:07",kind:"receipt",title:"Blocked decision recorded",why:"An illustrative receipt preserves the decision, not a fill.",next:"Wait for verified evidence and a connected backend.",source,facts:[{label:"Execution",value:"None"},{label:"Receipt",value:"Synthetic"}]},
+ {id:"DEMO-001",wireRef:{eventId:"00000000-0000-4000-8000-000000000001",runId:"11111111-1111-4111-8111-111111111111",sequence:1,eventType:"evidence.validated",agentRole:"MarketIntel",occurredAt:"2024-01-01T00:01:00Z"},agent:"oracle",tick:"00:01",kind:"note",title:"Research note ready for review",why:"A sample catalyst is staged for the demo; no real market claim is made.",next:"Await an evidenced handoff to the desks; no delivery recorded.",source,facts:[{label:"Evidence",value:"Illustrative only"}]},
+ {id:"DEMO-002",wireRef:{eventId:"00000000-0000-4000-8000-000000000002",runId:"11111111-1111-4111-8111-111111111111",sequence:2,eventType:"assigned",agentRole:"EquityResearch",occurredAt:"2024-01-01T00:03:00Z"},agent:"atlas",tick:"00:03",kind:"review",title:"Stocks research checks the note",why:"The example shows how a desk requests more evidence before a decision.",next:"Await an evidenced independent risk review.",source,facts:[{label:"Result",value:"Needs evidence"}],destination:[-3.55,-1.97]},
+ {id:"DEMO-003",wireRef:{eventId:"00000000-0000-4000-8000-000000000003",runId:"11111111-1111-4111-8111-111111111111",sequence:3,eventType:"risk.blocked",agentRole:"SafetyEngine",occurredAt:"2024-01-01T00:05:00Z"},agent:"sentinel",tick:"00:05",kind:"block",title:"Risk stopped a sample order",why:"The example estimates $25 of possible loss against a $10 order limit.",next:"No paper order was sent. Review the blocked example and reason.",source,facts:[{label:"Estimated loss",value:"$25 (example)"},{label:"Limit",value:"$10 (example)"},{label:"Reason code",value:"RISK_LIMIT_EXCEEDED"}]},
+ {id:"DEMO-004",wireRef:{eventId:"00000000-0000-4000-8000-000000000004",runId:"11111111-1111-4111-8111-111111111111",sequence:4,eventType:"reconciliation.ok",agentRole:"Treasury",occurredAt:"2024-01-01T00:07:00Z"},agent:"audit",tick:"00:07",kind:"receipt",title:"Blocked decision recorded",why:"An illustrative receipt preserves the decision, not a fill.",next:"Wait for verified evidence and a connected backend.",source,facts:[{label:"Execution",value:"None"},{label:"Receipt",value:"Synthetic"}]},
 ];
 export type Feed = {kind:"demo";events:readonly FloorEvent[]} | {kind:"unavailable";reason:string;events:readonly []};
 export const demoFeed:Feed = {kind:"demo",events:fixture};
 /** Production integration must provide an independently verified adapter, not fallback demo values. */
 export const unavailableFeed:Feed = {kind:"unavailable",reason:"Validated event service not connected",events:[]};
 export const deskNames:Record<Desk,string>={equities:"Stocks (Equities)",options:"Options contracts",crypto:"Crypto markets",intelligence:"World market research",risk:"Independent risk review",execution:"Paper order execution",lab:"Strategy testing",reconciliation:"Balance and receipt checks",swarm:"Team decision review"};
+export const routeTabs=["floor","desks","research","decisions","ledger","lab","receipts","ops"] as const;
+export type RouteTab=(typeof routeTabs)[number];
+export type RoomRoute={valid:true;tab:RouteTab;desk?:Desk;agent?:FloorAgent}|{valid:false;reason:"UNKNOWN_PAGE"|"UNKNOWN_DESK"|"UNKNOWN_AGENT"|"DESK_AGENT_MISMATCH"};
+export function resolveTradeRoomRoute(segments:readonly string[]):RoomRoute{
+ const tab=segments[0]||"floor";
+ if(!routeTabs.includes(tab as RouteTab))return {valid:false,reason:"UNKNOWN_PAGE"};
+ if(tab!=="desks")return segments.length>1?{valid:false,reason:"UNKNOWN_PAGE"}:{valid:true,tab:tab as RouteTab};
+ if(segments.length>3)return {valid:false,reason:"UNKNOWN_PAGE"};
+ if(!segments[1])return {valid:true,tab:"desks"};
+ const desk=(Object.keys(deskNames) as Desk[]).find(d=>d===segments[1]);if(!desk)return {valid:false,reason:"UNKNOWN_DESK"};
+ if(!segments[2])return {valid:true,tab:"desks",desk,agent:agents.find(a=>a.desk===desk)};
+ const agent=findAgentRoute(segments[2]);if(!agent)return {valid:false,reason:"UNKNOWN_AGENT"};
+ if(agent.desk!==desk)return {valid:false,reason:"DESK_AGENT_MISMATCH"};
+ return {valid:true,tab:"desks",desk,agent};
+}
+export type FounderQuestion=0|1|2;
+export function answerFounderQuestion(feed:Feed,agent:AgentId,cursor:number,question:FounderQuestion):string{
+ if(feed.kind==="unavailable")return question===1?"No verified money or exposure data is connected. Risk cannot be determined.":"No verified evidence is connected. This question cannot be answered.";
+ if(question===0)return agentEvent(feed,agent,cursor)?.title||"No recorded work for this role has been reached.";
+ if(question===1)return "This is a synthetic demo. There is no connected money or order access, and no real exposure can be determined.";
+ return agentEvent(feed,"sentinel",cursor)?.why||"No risk-block example has been reached at this replay point.";
+}
 export function agentEvent(feed:Feed,agent:AgentId,cursor:number){return feed.events.slice(0,cursor+1).findLast(e=>e.agent===agent)}
 export function positionFor(agent:FloorAgent,event:FloorEvent|undefined,progress:number,reduceMotion:boolean):[number,number]{
  if(reduceMotion||event?.agent!==agent.id||!event.destination)return agent.home;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {agents,fixture,demoFeed,unavailableFeed,agentEvent,positionFor,statusText,findAgentRoute,roleLabel,deskNames} from './model.ts';
+import {agents,fixture,demoFeed,unavailableFeed,agentEvent,positionFor,statusText,findAgentRoute,roleLabel,deskNames,resolveTradeRoomRoute,answerFounderQuestion} from './model.ts';
 import {demoWire} from './wire.ts';
 test('demo identities and receipt sequence are deterministic and clearly synthetic',()=>{
  assert.equal(new Set(fixture.map(e=>e.id)).size,fixture.length);
@@ -51,4 +51,23 @@ test('every demo event maps to its exact observed role identifier and no roster 
  });
  assert.equal(agents.filter(a=>a.roleSource==="fixture-only-role").length,4);
  for(const agent of agents.filter(a=>a.roleSource==="fixture-only-role"))assert.equal(agentEvent(demoFeed,agent.id,999),undefined);
+});
+
+test("founder answers derive from current reached evidence, not cached prose",()=>{
+ assert.match(answerFounderQuestion(demoFeed,"sentinel",2,2),/\$25/);
+ assert.doesNotMatch(answerFounderQuestion(demoFeed,"sentinel",1,2),/\$25/);
+ assert.doesNotMatch(answerFounderQuestion(unavailableFeed,"sentinel",2,2),/\$25/);
+ assert.match(answerFounderQuestion(unavailableFeed,"sentinel",2,2),/cannot be answered/);
+ assert.equal(answerFounderQuestion(demoFeed,"atlas",0,0),"No recorded work for this role has been reached.");
+ assert.match(answerFounderQuestion(demoFeed,"atlas",1,0),/Stocks research/);
+});
+test("routes require exact requested desk and role association",()=>{
+ assert.equal(resolveTradeRoomRoute(["desks","options","options-volatility-research"]).agent.id,"vega");
+ assert.equal(resolveTradeRoomRoute(["desks","options","vega"]).agent.id,"vega");
+ assert.equal(resolveTradeRoomRoute(["desks","options"]).agent.id,"vega");
+ assert.deepEqual(resolveTradeRoomRoute(["desks","crypto","vega"]),{valid:false,reason:"DESK_AGENT_MISMATCH"});
+ assert.deepEqual(resolveTradeRoomRoute(["desks","options","unknown"]),{valid:false,reason:"UNKNOWN_AGENT"});
+ assert.deepEqual(resolveTradeRoomRoute(["desks","unknown"]),{valid:false,reason:"UNKNOWN_DESK"});
+ assert.deepEqual(resolveTradeRoomRoute(["bogus"]),{valid:false,reason:"UNKNOWN_PAGE"});
+ assert.deepEqual(resolveTradeRoomRoute(["ledger","unknown"]),{valid:false,reason:"UNKNOWN_PAGE"});
 });
