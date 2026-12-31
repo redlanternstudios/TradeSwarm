@@ -210,7 +210,7 @@ export function buildV2Feed(input:readonly unknown[]=v2Fixture,clock=FIXTURE_AS_
   if(t==="task.handoff"&&e.from_actor_id===fixturePrincipal("oracle").actorId&&e.to_actor_id===fixturePrincipal("atlas").actorId){
    choreography={kind:"handoff",receiptId:e.receipt_id,waypoints:[[-2.60,-4.15],[-2.60,-3.20],[-2.75,-1.85],[-3.30,-.60]],recipient:"atlas"};
   }
-  return {id:"DEMO-V2-"+String(e.sequence).padStart(2,"0"),agent:p.agent,tick:e.occurred_at.slice(11,16),kind,title:e.summary,why,next,source:"Synthetic v2 fixture · not market data",facts,wireRef:{eventId:e.event_id,runId:e.run_id,sequence:e.sequence,eventType:t,agentRole:e.agent_role,actorId:e.actor_id,payloadVersion:2,occurredAt:e.occurred_at,status:e.status,receiptId:e.receipt_id,correlationId:e.correlation_id,causationId:e.causation_id,evidenceRefs:e.evidence_refs,evidenceSha256:e.evidence_sha256,failureReason:e.failure_reason},message,choreography};
+  return {id:"DEMO-V2-"+String(e.sequence).padStart(2,"0"),agent:p.agent,tick:e.occurred_at.slice(11,16),kind,title:e.summary,why,next,source:"Synthetic v2 fixture · not market data",facts,wireRef:{eventId:e.event_id,runId:e.run_id,sequence:e.sequence,eventType:t,agentRole:e.agent_role,marketDesk:e.desk,actorId:e.actor_id,payloadVersion:2,occurredAt:e.occurred_at,status:e.status,receiptId:e.receipt_id,correlationId:e.correlation_id,causationId:e.causation_id,evidenceRefs:e.evidence_refs,evidenceSha256:e.evidence_sha256,failureReason:e.failure_reason},message,choreography};
  })};
 }
 export const v2DemoFeed=buildV2Feed();

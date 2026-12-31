@@ -21,7 +21,7 @@ export const agents:readonly FloorAgent[] = [
 ];
 export function findAgentRoute(route?:string){return agents.find(a=>a.routeKey===route||a.id===route)}
 export function roleLabel(canonicalRole:string){return agents.find(a=>a.canonicalRole===canonicalRole)?.name||"Unverified work role"}
-export type FloorEvent={ id:string;wireRef:{eventId:string;runId:string;sequence:number;eventType:string;agentRole:string;occurredAt:string;status:string;failureReason?:string;receiptId?:string;correlationId?:string;causationId?:string;actorId?:string;payloadVersion?:2;evidenceRefs?:readonly string[];evidenceSha256?:string};agent:AgentId;tick:string;kind:"note"|"review"|"block"|"receipt";title:string;why:string;next:string;source:string;destination?:[number,number];message?:{id:string;sender:AgentId;recipient:AgentId;phase:"sent"|"received";text:string;receiptId:string};choreography?:{kind:"message";receiptId:string}|{kind:"handoff";receiptId:string;waypoints:readonly [number,number][];recipient:AgentId};facts:readonly {label:string;value:string}[] };
+export type FloorEvent={ id:string;wireRef:{eventId:string;runId:string;sequence:number;eventType:string;agentRole:string;marketDesk?:"equity"|"options"|"crypto"|null;occurredAt:string;status:string;failureReason?:string;receiptId?:string;correlationId?:string;causationId?:string;actorId?:string;payloadVersion?:2;evidenceRefs?:readonly string[];evidenceSha256?:string};agent:AgentId;tick:string;kind:"note"|"review"|"block"|"receipt";title:string;why:string;next:string;source:string;destination?:[number,number];message?:{id:string;sender:AgentId;recipient:AgentId;phase:"sent"|"received";text:string;receiptId:string};choreography?:{kind:"message";receiptId:string}|{kind:"handoff";receiptId:string;waypoints:readonly [number,number][];recipient:AgentId};facts:readonly {label:string;value:string}[] };
 const source="Synthetic UI fixture · not market data";
 export const demoRiskEvidence={eventId:"00000000-0000-4000-8000-000000000003",receiptId:"DEMO-R-002",candidateId:"DEMO-002",estimatedLossCents:2500,policyLimitCents:1000,currency:"USD",orderPlaced:false,reason:"RISK_LIMIT_EXCEEDED"} as const;
 const demoMoney=(cents:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:demoRiskEvidence.currency,maximumFractionDigits:0}).format(cents/100);
@@ -39,10 +39,11 @@ export const unavailableFeed:Feed = {kind:"unavailable",reason:"Validated event 
 export const deskNames:Record<Desk,string>={equities:"Stocks (Equities)",options:"Options contracts",crypto:"Crypto markets",intelligence:"World market research",risk:"Independent risk review",execution:"Paper order execution",lab:"Strategy testing",reconciliation:"Balance and receipt checks",swarm:"Team decision review"};
 export const routeTabs=["floor","desks","research","decisions","ledger","lab","receipts","ops"] as const;
 export type RouteTab=(typeof routeTabs)[number];
-export type RoomRoute={valid:true;tab:RouteTab;desk?:Desk;agent?:FloorAgent}|{valid:false;reason:"UNKNOWN_PAGE"|"UNKNOWN_DESK"|"UNKNOWN_AGENT"|"DESK_AGENT_MISMATCH"};
+export type RoomRoute={valid:true;tab:RouteTab;desk?:Desk;agent?:FloorAgent;receiptId?:string}|{valid:false;reason:"UNKNOWN_PAGE"|"UNKNOWN_DESK"|"UNKNOWN_AGENT"|"DESK_AGENT_MISMATCH"};
 export function resolveTradeRoomRoute(segments:readonly string[]):RoomRoute{
  const tab=segments[0]||"floor";
  if(!routeTabs.includes(tab as RouteTab))return {valid:false,reason:"UNKNOWN_PAGE"};
+ if(tab==="receipts"&&segments.length===2&&/^FIXTURE-R-[0-9]{3}$/.test(segments[1]))return {valid:true,tab:"receipts",receiptId:segments[1]};
  if(tab!=="desks")return segments.length>1?{valid:false,reason:"UNKNOWN_PAGE"}:{valid:true,tab:tab as RouteTab};
  if(segments.length>3)return {valid:false,reason:"UNKNOWN_PAGE"};
  if(!segments[1])return {valid:true,tab:"desks"};
