@@ -6,18 +6,18 @@ import type {Marker} from "./scene-basic";
 import {landPolygons} from "./world-map";
 type V=[number,number,number]; type Point=[number,number];
 type RenderArgs={angle?:number;focus?:Desk;selected:AgentId;event?:FloorEvent;progress?:number;reduceMotion?:boolean;showDemoRoster?:boolean};
-const P={stone:0x92918b,stoneLight:0xc2c3ba,stoneDark:0x4b5150,forest:0x103b2c,forestDeep:0x10251d,green:0x285440,wood:0xa7a293,gold:0xb98b40,light:0xffcf78,cream:0xede5d4,black:0x141c1b,visor:0x071711,screen:0x0f211d};
-const roomAnchors:Record<Desk,V>={intelligence:[0,3.43,-5.75],equities:[-4.98,2.55,-3.67],options:[0,2.6,-3.55],crypto:[4.98,2.55,-3.67],swarm:[0,2.08,-1.29],risk:[6.65,2.6,-.85],execution:[6.3,2.5,1.85],lab:[-4.31,2.40,3.75],reconciliation:[4.29,2.4,3.8]};
+const P={stone:0x92918b,stoneLight:0x92958d,stoneDark:0x4b5150,forest:0x103b2c,forestDeep:0x10251d,green:0x285440,wood:0xa7a293,gold:0xb98b40,light:0xffcf78,cream:0xede5d4,black:0x141c1b,visor:0x071711,screen:0x0f211d};
+const roomAnchors:Record<Desk,V>={intelligence:[0,3.43,-5.75],equities:[-4.98,2.55,-3.67],options:[0,2.6,-3.55],crypto:[4.98,2.55,-3.67],swarm:[0,1.77,-1.01],risk:[6.65,2.6,-.85],execution:[6.3,2.5,1.85],lab:[-4.31,2.40,3.75],reconciliation:[4.29,2.4,3.8]};
 const roomFocus:Record<Desk,V>={intelligence:[0,1.0,-5.1],equities:[-4.8,.8,-2.5],options:[0,.8,-2.4],crypto:[4.3,.8,-2.2],swarm:[0,.65,1.1],risk:[6.15,.7,.0],execution:[6.2,.7,2.65],lab:[-4.4,.7,5.15],reconciliation:[4.15,.7,5.2]};
 const mat=(color:number,roughness=.62,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
 function seeded(i:number){const x=Math.sin(i*127.1+19.3)*43758.5453;return x-Math.floor(x)}
 function canvasTexture(width:number,height:number,draw:(ctx:CanvasRenderingContext2D)=>void){const c=document.createElement("canvas");c.width=width;c.height=height;const ctx=c.getContext("2d")!;draw(ctx);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex}
 function materialTexture(base:string,grain:number){return canvasTexture(256,256,c=>{c.fillStyle=base;c.fillRect(0,0,256,256);for(let i=0;i<2200;i++){const x=seeded(i)*256,y=seeded(i+2200)*256;const opacity=seeded(i+5000)*grain;c.fillStyle=i%2?"rgba(255,255,255,"+opacity+")":"rgba(0,0,0,"+opacity+")";c.fillRect(x,y,1+seeded(i+7000)*3,1+seeded(i+9000)*2)}})}
-function stoneTexture(){return canvasTexture(384,384,c=>{c.fillStyle="#a6a7a1";c.fillRect(0,0,384,384);for(let i=0;i<6200;i++){const x=seeded(i)*384,y=seeded(i+6200)*384,v=seeded(i+12000);c.fillStyle=v>.55?"rgba(245,245,230,.10)":"rgba(42,46,44,.065)";c.fillRect(x,y,1+seeded(i+17000)*4,1+seeded(i+23000)*3)}for(let i=0;i<12;i++){const y=seeded(i+31)*384;c.strokeStyle=i%2?"rgba(86,94,91,.10)":"rgba(227,230,219,.13)";c.lineWidth=.65+seeded(i+88)*1.6;c.beginPath();c.moveTo(-12,y);for(let j=0;j<8;j++)c.lineTo(j*58,y+(seeded(i*13+j)-.5)*25);c.stroke()}})}
+function stoneTexture(){return canvasTexture(384,384,c=>{c.fillStyle="#8a8c85";c.fillRect(0,0,384,384);for(let i=0;i<6200;i++){const x=seeded(i)*384,y=seeded(i+6200)*384,v=seeded(i+12000);c.fillStyle=v>.55?"rgba(245,245,230,.10)":"rgba(42,46,44,.065)";c.fillRect(x,y,1+seeded(i+17000)*4,1+seeded(i+23000)*3)}for(let i=0;i<12;i++){const y=seeded(i+31)*384;c.strokeStyle=i%2?"rgba(86,94,91,.10)":"rgba(227,230,219,.13)";c.lineWidth=.65+seeded(i+88)*1.6;c.beginPath();c.moveTo(-12,y);for(let j=0;j<8;j++)c.lineTo(j*58,y+(seeded(i*13+j)-.5)*25);c.stroke()}})}
 function surfaceBump(){const t=materialTexture("#818181",.24);t.colorSpace=T.NoColorSpace;return t}
-function tiledTexture(){const t=canvasTexture(256,256,c=>{c.fillStyle="#777a72";c.fillRect(0,0,256,256);for(let a=0;a<4;a++)for(let b=0;b<4;b++){const n=Math.round(78+seeded(a*4+b)*20);c.fillStyle="rgb("+n+","+(n-1)+","+(n-6)+")";c.fillRect(a*64+1,b*64+1,62,62);c.fillStyle="rgba(255,255,255,.13)";c.fillRect(a*64+2,b*64+2,60,1)}for(let i=0;i<900;i++){c.fillStyle="rgba(255,255,255,.05)";c.fillRect(seeded(i)*256,seeded(i+111)*256,2,1)}});t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,3.5);return t}
+function tiledTexture(){const t=canvasTexture(256,256,c=>{c.fillStyle="#777a72";c.fillRect(0,0,256,256);for(let a=0;a<4;a++)for(let b=0;b<4;b++){const n=Math.round(68+seeded(a*4+b)*17);c.fillStyle="rgb("+n+","+(n-1)+","+(n-6)+")";c.fillRect(a*64+1,b*64+1,62,62);c.fillStyle="rgba(255,255,255,.065)";c.fillRect(a*64+2,b*64+2,60,1)}for(let i=0;i<900;i++){c.fillStyle="rgba(255,255,255,.05)";c.fillRect(seeded(i)*256,seeded(i+111)*256,2,1)}});t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,3.5);return t}
 function labelTexture(text:string,sub:string|undefined,aspect:number){const width=1024,height=Math.max(76,Math.round(width/aspect));return canvasTexture(width,height,c=>{c.fillStyle="#10271d";c.fillRect(0,0,width,height);c.fillStyle="#CBA96E";c.fillRect(0,height-3,width,2);c.fillStyle="#f9df9e";c.textAlign="center";c.textBaseline="middle";let font=Math.floor(height*(sub?.52:.64));c.font="700 "+font+"px Orbitron, Arial, sans-serif";while(c.measureText(text).width>width*.94&&font>16){font--;c.font="700 "+font+"px Orbitron, Arial, sans-serif"}c.fillText(text,width/2,height*(sub?.35:.49));if(sub){c.font="600 "+Math.floor(height*.25)+"px Inter,Arial,sans-serif";c.fillStyle="#e7ddc5";c.fillText(sub,width/2,height*.76,width*.91)}})}
-function screenTexture(kind:"world"|"data"|"risk"|"ledger"|"lab"){return canvasTexture(1024,512,c=>{
+function screenTexture(kind:"world"|"data"|"risk"|"ledger"|"lab"|"source"){return canvasTexture(1024,512,c=>{
  c.fillStyle="#081913";c.fillRect(0,0,1024,512);c.strokeStyle="#24493b";c.lineWidth=1;for(let i=0;i<1024;i+=48){c.beginPath();c.moveTo(i,0);c.lineTo(i,512);c.stroke()}for(let i=0;i<512;i+=42){c.beginPath();c.moveTo(0,i);c.lineTo(1024,i);c.stroke()}
  c.fillStyle="#75ab85";c.font="600 27px Arial";c.fillText("DEMO VIEW · NO VERIFIED DATA",28,40);
  if(kind==="world"){
@@ -26,8 +26,8 @@ function screenTexture(kind:"world"|"data"|"risk"|"ledger"|"lab"){return canvasT
   c.strokeStyle="#527e69";c.lineWidth=1.3;for(const y of [135,215,295,375]){c.beginPath();c.moveTo(70,y);c.lineTo(955,y);c.stroke()}
   c.fillStyle="#a8b0bb";c.font="500 24px Arial";c.fillText("GLOBAL CONTEXT · illustrative map",28,482);
  }else{
- const titles={data:"SOURCE REVIEW",risk:"INDEPENDENT RISK",ledger:"RECONCILIATION",lab:"STRATEGY RESEARCH"};c.fillStyle="#E8E8E8";c.font="700 37px Arial";c.fillText(titles[kind],30,108);
- const lines=kind==="risk"?["Exposure","Limits","Concentration","Liquidity"]:kind==="ledger"?["Paper ledger","Positions","Receipts","Reconciliation"]:kind==="lab"?["Research queue","Evidence","Evaluation","No promotion"]:["Sources","Evidence","Candidate","Decision"];
+ const titles={data:"RESEARCH REVIEW",risk:"INDEPENDENT RISK",ledger:"RECONCILIATION",lab:"STRATEGY RESEARCH",source:"SOURCE CHECKS"};c.fillStyle="#E8E8E8";c.font="700 37px Arial";c.fillText(titles[kind],30,108);
+ const lines=kind==="risk"?["Exposure","Limits","Concentration","Liquidity"]:kind==="ledger"?["Paper ledger","Positions","Receipts","Reconciliation"]:kind==="lab"?["Research queue","Evidence","Evaluation","No promotion"]:kind==="source"?["Origin","Coverage","Freshness","Version"]:["Sources","Evidence","Candidate","Decision"];
  for(let i=0;i<4;i++){c.fillStyle="#153b2e";c.fillRect(25,145+i*77,974,62);c.fillStyle="#e8e8e8";c.font="500 29px Arial";c.fillText(lines[i],48,185+i*77);c.fillStyle="#CBA96E";c.textAlign="right";c.fillText("WAIT",970,185+i*77);c.textAlign="left"}
  }
  })}
@@ -37,9 +37,9 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,110),root=new T.Group();scene.add(root);
  const geom=new Map<string,T.BufferGeometry>(),materials=new Set<T.Material>(),textures=new Set<T.Texture>();
  const keep=<M extends T.Material>(m:M)=>{materials.add(m);return m};const tex=(t:T.Texture)=>{textures.add(t);return t};
- const stone=keep(new T.MeshStandardMaterial({color:0xe0e1d8,map:tex(stoneTexture()),bumpMap:tex(surfaceBump()),bumpScale:.023,roughness:.75}));
+ const stone=keep(new T.MeshStandardMaterial({color:0xb3b6ae,map:tex(stoneTexture()),bumpMap:tex(surfaceBump()),bumpScale:.023,roughness:.75}));
  const stoneDark=keep(mat(P.stoneDark,.82)),cap=keep(mat(P.stoneLight,.57)),forest=keep(new T.MeshStandardMaterial({color:0xc1d5b9,map:tex(materialTexture("#16412f",.11)),roughness:.64}));
- const dark=keep(mat(P.forestDeep,.74)),wood=keep(new T.MeshStandardMaterial({color:0xe0ddd1,map:tex(materialTexture("#b0aa98",.09)),bumpMap:tex(surfaceBump()),bumpScale:.008,roughness:.62})),black=keep(mat(P.black,.45)),gold=keep(mat(P.gold,.34,.6));
+ const dark=keep(mat(P.forestDeep,.74)),wood=keep(new T.MeshStandardMaterial({color:0xc5c6bf,map:tex(materialTexture("#999b93",.11)),bumpMap:tex(surfaceBump()),bumpScale:.008,roughness:.62})),black=keep(mat(P.black,.45)),gold=keep(mat(P.gold,.34,.6));
  const lamp=keep(new T.MeshStandardMaterial({color:0xffc878,emissive:0xffb745,emissiveIntensity:2.0,roughness:.4}));
  const glow=keep(new T.MeshBasicMaterial({color:0xe8a748,transparent:true,opacity:.23,depthWrite:false}));
  const tile=keep(new T.MeshStandardMaterial({map:tex(tiledTexture()),roughness:.66}));
@@ -73,17 +73,17 @@ export function createPbrScene(canvas:HTMLCanvasElement){
   return group;
  }
  const screenMats=new Map<string,T.Material>();
- function getScreen(kind:"world"|"data"|"risk"|"ledger"|"lab"){if(!screenMats.has(kind))screenMats.set(kind,keep(new T.MeshBasicMaterial({map:tex(screenTexture(kind))})));return screenMats.get(kind)!}
- function display(parent:T.Object3D,x:number,y:number,z:number,w:number,h:number,kind:"world"|"data"|"risk"|"ledger"|"lab"="data"){
+ function getScreen(kind:"world"|"data"|"risk"|"ledger"|"lab"|"source"){if(!screenMats.has(kind))screenMats.set(kind,keep(new T.MeshBasicMaterial({map:tex(screenTexture(kind))})));return screenMats.get(kind)!}
+ function display(parent:T.Object3D,x:number,y:number,z:number,w:number,h:number,kind:"world"|"data"|"risk"|"ledger"|"lab"|"source"="data"){
  box(parent,gold,x,y,z,w+.07,h+.07,.06,.018);box(parent,black,x,y,z+.04,w,h,.045,.01);const g=cached("screen:"+[w,h].join(","),()=>new T.PlaneGeometry(w-.06,h-.06));mesh(parent,g,getScreen(kind),x,y,z+.068,false)}
  function plant(x:number,z:number,scale=1){const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(scale);root.add(g);cyl(g,potMat,0,.215,0,.27,.41,.22);cyl(g,stoneDark,0,.43,0,.28,.035);cyl(g,wood,0,.44,0,.24,.014);
  const leafG=cached("pointed-leaf",()=>{const s=new T.Shape();s.moveTo(0,0);s.bezierCurveTo(-.18,.13,-.18,.37,0,.59);s.bezierCurveTo(.18,.37,.18,.13,0,0);const gg=new T.ShapeGeometry(s,7);const pos=gg.attributes.position;for(let i=0;i<pos.count;i++)pos.setZ(i,Math.sin(pos.getY(i)*Math.PI/.59)*.065);gg.computeVertexNormals();return gg});
  for(let i=0;i<9;i++){const a=i*2.399,rad=.06+seeded(i)*.10,yy=.55+seeded(i+8)*.36;const stem=cyl(g,wood,Math.cos(a)*rad,.62,Math.sin(a)*rad,.014,.49);stem.rotation.z=(i%2?.17:-.17);for(let j=0;j<2;j++){const v=mesh(g,leafG,leafMats[(i+j)%4],Math.cos(a)*rad,yy+j*.16,Math.sin(a)*rad);v.rotation.set(.75+seeded(i+42)*.50,a+j*.42,(i%2?1:-1)*.40);v.scale.set(.83,.75+seeded(i+j)*.25,.83)}}
  }
  function bookshelf(x:number,z:number,rotation=0,w=.7){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rotation;root.add(g);box(g,stoneDark,0,.78,0,w,1.55,.27,.03);box(g,wood,0,.78,.11,w-.07,1.5,.08,.01);for(let r=0;r<4;r++){box(g,stone,0,.16+r*.38,.26,w,.05,.34,.015);for(let i=0;i<6;i++){const h=.15+seeded(i+r*6)*.16,book=bookMats[(i+r)%5];box(g,book,-w/2+.065+i*(w-.11)/6,.19+r*.38+h/2,.29,.071,h,.165,.007)}}}
- function chair(parent:T.Object3D,x:number,z:number,rotation=0){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rotation;parent.add(g);cyl(g,black,0,.16,0,.26,.08);cyl(g,gold,0,.28,0,.045,.28);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const b=box(g,black,Math.cos(a)*.15,.10,Math.sin(a)*.15,.27,.05,.06,.014);b.rotation.y=-a;cyl(g,joint,Math.cos(a)*.28,.055,Math.sin(a)*.28,.04,.085)}
+ function chair(parent:T.Object3D,x:number,z:number,rotation=0,elevation=0){const g=new T.Group();g.position.set(x,elevation,z);g.rotation.y=rotation;parent.add(g);cyl(g,black,0,.16,0,.26,.08);cyl(g,gold,0,.28,0,.045,.28);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const b=box(g,black,Math.cos(a)*.15,.10,Math.sin(a)*.15,.27,.05,.06,.014);b.rotation.y=-a;cyl(g,joint,Math.cos(a)*.28,.055,Math.sin(a)*.28,.04,.085)}
  box(g,black,0,.43,0,.48,.15,.47,.07);box(g,black,0,.70,.21,.49,.48,.13,.07);box(g,stoneDark,0,.73,.28,.39,.37,.035,.025);box(g,black,0,.73,.302,.32,.31,.025,.02);for(const x of [-.25,.25]){box(g,black,x,.55,.03,.06,.07,.31,.02);box(g,black,x,.46,.03,.05,.19,.05,.015)}return g}
- function desk(x:number,z:number,yaw=0,w=1.62,kind:"data"|"risk"|"ledger"|"lab"="data"){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=yaw;root.add(g);
+ function desk(x:number,z:number,yaw=0,w=1.62,kind:"data"|"risk"|"ledger"|"lab"="data",elevation=0){const g=new T.Group();g.position.set(x,elevation,z);g.rotation.y=yaw;root.add(g);
  // Sculpted, beveled workstation with metal edges, dual monitor arms and drawer seams.
  box(g,stoneDark,0,.39,-.06,w,.73,.64,.08);box(g,stone,0,.39,.245,w-.08,.62,.06,.04);for(const xx of [-w*.34,w*.34]){box(g,dark,xx,.40,.28,w*.25,.54,.045,.025);box(g,gold,xx,.62,.31,w*.16,.018,.02,.005)}
  box(g,wood,0,.81,0,w+.18,.12,.86,.09);box(g,gold,0,.75,.39,w-.02,.045,.055,.014);box(g,black,0,.885,.22,.47,.025,.18,.02);
@@ -91,6 +91,11 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  box(g,stoneDark,w*.38,.89,.24,.1,.035,.15,.02);return g}
  // Warm tiled platform and layered brass cutaway edge, deliberately subordinate to the room.
  box(root,stoneDark,0,-.23,0,15.4,.43,12.8,.09);box(root,gold,0,-.06,0,15.32,.067,12.72,.025);box(root,tile,0,.003,0,15.18,.08,12.58,.04,false);
+ // Dark architectural perimeter behind the raised room, visible in the cutaway.
+ box(root,stoneDark,0,1.62,-6.54,15.15,3.30,.19,.035);
+ box(root,dark,0,1.7,-6.39,15.1,3.05,.10,.02);
+ for(let i=0;i<8;i++){const x=-7.25+i*2.06;box(root,stoneDark,x,1.72,-6.36,.13,3.28,.22,.018);box(root,gold,x+.09,1.04,-6.24,.025,1.24,.035,.005)}
+ for(const side of [-1,1]){box(root,stoneDark,side*7.52,1.2,-4.50,.19,2.46,4.18,.04);box(root,dark,side*7.40,1.25,-4.50,.08,2.16,4.02,.018);box(root,lamp,side*7.34,1.73,-4.55,.027,.033,3.61,.005);for(let i=0;i<3;i++)box(root,stoneDark,side*7.40,1.2,-6.14+i*1.46,.24,2.50,.14,.02)}
  // Rear architectural arc and full-width intelligence display.
  const rear=panel("GLOBAL INTELLIGENCE",[-3.7,-6.02],[3.7,-6.02],3.82);display(rear,0,1.91,.25,6.87,1.93,"world");
  const leftWing=panel("",[-6.8,-4.85],[-3.7,-6.02],2.95,undefined,true),rightWing=panel("",[3.7,-6.02],[6.8,-4.85],2.95,undefined,true);display(leftWing,0,1.62,.25,2.45,1.19,"data");display(rightWing,0,1.62,.25,2.45,1.19,"data");
@@ -100,7 +105,7 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  const bay=(id:"equities"|"options"|"crypto",center:number,z:number)=>{
  const yaw=id==="equities"?.22:id==="crypto"?-.22:0,L=center-1.85,R=center+1.85;
  const W=(x:number,d:number)=>rotatedPoint(x,d,center,z,yaw);
- const back=panel(id==="equities"?"STOCKS / EQUITIES":id==="options"?"OPTIONS":"CRYPTO",W(L,z-1.07),W(R,z-1.07),2.30);display(back,0,1.03,.24,3.1,.83,"data");
+ const back=panel(id==="equities"?"STOCKS / EQUITIES":id==="options"?"OPTIONS":"CRYPTO",W(L,z-1.07),W(R,z-1.07),2.30);display(back,-1.04,1.03,.24,.94,.78,"source");display(back,0,1.03,.24,.96,.78,"data");display(back,1.04,1.03,.24,.94,.78,"source");
  panel("",W(L-.50,z-.04),W(L,z-1.07),1.95,undefined,true);panel("",W(R,z-1.07),W(R+.50,z-.04),1.95,undefined,true);
  for(const side of [L-.47,R+.47]){const [gx,gz]=W(side,z+.34);const pane=box(root,glass,gx,.77,gz,.065,1.31,1.04,.01,false);pane.rotation.y=yaw;const q1=W(side,z-.2),q2=W(side,z+.9);segment(q1,q2,gold,1.43,.045,.045)}
  for(let i=0;i<3;i++){const px=center+(i-1)*1.20,[dx,dz]=W(px,z-.10),[cx,cz]=W(px,z+.70);desk(dx,dz,yaw,1.02);chair(root,cx,cz,yaw)}
@@ -108,7 +113,7 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  };
  bay("equities",-4.75,-2.67);bay("options",0,-2.82);bay("crypto",4.75,-2.67);
  // Raised rear analyst workstation and planters, not a live source.
- desk(-.87,-5.14,0,1.45);desk(.87,-5.14,0,1.45);chair(root,-.87,-4.34);chair(root,.87,-4.34);
+ box(root,stone,0,.19,-4.94,3.83,.34,1.80,.055);box(root,lamp,0,.35,-4.05,3.45,.035,.035,.006);desk(-.87,-5.14,0,1.45,"data",.36);desk(.87,-5.14,0,1.45,"data",.36);chair(root,-.87,-4.34,0,.36);chair(root,.87,-4.34,0,.36);
  // Main footpath; inlaid glowing channels separate all rooms.
  pathway([[-1.10,6.12],[-1.10,3.15],[-2.13,2.43],[-2.92,.71],[-3.61,-.44],[-6.75,-.25],[-6.75,-.78],[-3.34,-1.11],[-2.24,-.26],[-1.50,1.40],[0,2.14],[1.50,1.40],[2.24,-.26],[3.34,-1.11],[6.75,-.78],[6.75,-.25],[3.61,-.44],[2.92,.71],[2.13,2.43],[1.10,3.15],[1.10,6.12]]);
 
@@ -118,12 +123,12 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  const cx=0,cz=1.10,radius=2.55;
  for(let i=0;i<12;i++){const a=Math.PI+i*Math.PI/12,b=Math.PI+(i+1)*Math.PI/12;const pa:[number,number]=[Math.cos(a)*radius,cz+Math.sin(a)*radius],pb:[number,number]=[Math.cos(b)*radius,cz+Math.sin(b)*radius];const height=i===5||i===6?1.83:1.42;panel("",pa,pb,height,undefined,true)}
  const central=panel("SWARM",[-1.35,cz-radius+.16],[1.35,cz-radius+.16],2.20,"DECISION REVIEW");void central;
- cyl(root,stoneDark,cx,.10,cz,2.43,.17);cyl(root,stone,cx,.22,cz,2.39,.09);cyl(root,dark,cx,.28,cz,2.30,.055);cyl(root,stoneDark,cx,.56,cz,1.60,.60);cyl(root,gold,cx,.88,cz,1.80,.10);cyl(root,wood,cx,.945,cz,1.75,.08);cyl(root,gold,cx,.998,cz,1.35,.045);cyl(root,forest,cx,1.023,cz,1.29,.035);
+ cyl(root,stoneDark,cx,.10,cz,2.43,.17);cyl(root,stone,cx,.22,cz,2.39,.09);cyl(root,dark,cx,.28,cz,2.30,.055);cyl(root,stoneDark,cx,.49,cz,1.60,.46);cyl(root,gold,cx,.735,cz,1.80,.10);cyl(root,wood,cx,.80,cz,1.75,.08);cyl(root,gold,cx,.853,cz,1.35,.045);cyl(root,forest,cx,.878,cz,1.29,.035);
  // Decorative fine-ring center surface with exact brand-neutral emblem treatment (no substitute logo).
- for(const r of [1.16,.86,.43]){const tor=mesh(root,cached("ring:"+r,()=>new T.TorusGeometry(r,.012,6,64)),gold,cx,1.048,cz,false);tor.rotation.x=Math.PI/2}
+ for(const r of [1.16,.86,.43]){const tor=mesh(root,cached("ring:"+r,()=>new T.TorusGeometry(r,.012,6,64)),gold,cx,.903,cz,false);tor.rotation.x=Math.PI/2}
  const logoImage=document.querySelector<HTMLImageElement>(".tr-brand img");
- if(logoImage?.complete&&logoImage.naturalWidth>0){const logoTexture=tex(new T.Texture(logoImage));logoTexture.colorSpace=T.SRGBColorSpace;logoTexture.needsUpdate=true;const logoM=keep(new T.MeshBasicMaterial({map:logoTexture,transparent:false}));const logoPlane=mesh(root,cached("logo-exact",()=>new T.PlaneGeometry(1.56,1.56*logoImage.naturalHeight/logoImage.naturalWidth)),logoM,cx,1.065,cz,false);logoPlane.rotation.x=-Math.PI/2}
- for(let i=0;i<8;i++){const a=(i/8)*Math.PI*2,x=Math.sin(a),z=Math.cos(a);chair(root,cx+x*2.08,cz+z*2.08,a);const g=new T.Group();g.position.set(cx+x*1.51,1.018,cz+z*1.51);g.rotation.y=a+Math.PI;root.add(g);display(g,0,.12,0,.43,.22,"data")}
+ if(logoImage?.complete&&logoImage.naturalWidth>0){const logoTexture=tex(new T.Texture(logoImage));logoTexture.colorSpace=T.SRGBColorSpace;logoTexture.needsUpdate=true;const logoM=keep(new T.MeshBasicMaterial({map:logoTexture,transparent:false}));const logoPlane=mesh(root,cached("logo-exact",()=>new T.PlaneGeometry(1.56,1.56*logoImage.naturalHeight/logoImage.naturalWidth)),logoM,cx,.920,cz,false);logoPlane.rotation.x=-Math.PI/2}
+ for(let i=0;i<8;i++){const a=(i/8)*Math.PI*2,x=Math.sin(a),z=Math.cos(a);chair(root,cx+x*2.08,cz+z*2.08,a);const g=new T.Group();g.position.set(cx+x*1.51,.873,cz+z*1.51);g.rotation.y=a+Math.PI;root.add(g);display(g,0,.12,0,.43,.22,"data")}
  for(let i=0;i<14;i++){const a=i*Math.PI/14,b=(i+1)*Math.PI/14;const pa:[number,number]=[Math.cos(a)*2.57,cz+Math.sin(a)*2.57],pb:[number,number]=[Math.cos(b)*2.57,cz+Math.sin(b)*2.57];if(i===6||i===7)continue;segment(pa,pb,gold,.43,.048,.045);segment(pa,pb,gold,.14,.04,.04);const x=pa[0],z=pa[1];box(root,gold,x,.30,z,.038,.39,.038,.008,false)}
  // Right side rooms are inset and angled, open readable fronts; no fictitious metrics.
  const riskWall=panel("RISK REVIEW GATE",[5.75,-1.86],[7.39,-.93],2.53);display(riskWall,0,1.03,.25,1.25,1.06,"risk");desk(6.27,-.38,-.40,1.17,"risk");chair(root,6.65,.25,-.4);
@@ -131,10 +136,11 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  // Foreground cutaway architecture, browsable working stations.
  function frontRoom(name:string,left:number,right:number,z:number,kind:"lab"|"ledger"){
  const center=(left+right)/2,yaw=kind==="lab"?.12:-.12,W=(x:number,d:number)=>rotatedPoint(x,d,center,z,yaw);
- const back=panel(name,W(left+.47,z),W(right-.47,z),2.34);display(back,0,.91,.245,right-left-1.55,.94,kind);
+ const back=panel(name,W(left+.47,z),W(right-.47,z),2.34);const screenWidth=(right-left-1.73)/2;display(back,-screenWidth/2-.06,.91,.245,screenWidth,.94,kind);display(back,screenWidth/2+.06,.91,.245,screenWidth,.94,"source");
  panel("",W(left,z+.77),W(left+.47,z),2.04,undefined,true);panel("",W(right-.47,z),W(right,z+.77),2.04,undefined,true);
  panel("",W(left,z+.77),W(left,z+2.25),1.22,undefined,true);panel("",W(right,z+2.25),W(right,z+.77),1.22,undefined,true);
- for(let i=0;i<3;i++){const x=left+.89+(right-left-1.78)*i/2,[dx,dz]=W(x,z+1.18),[cx,cz]=W(x,z+1.90);desk(dx,dz,yaw,1.20,kind);chair(root,cx,cz,yaw)}
+ const pitch=(right-left-1.78)/2;for(let i=0;i<3;i++){const x=left+.89+pitch*i,[dx,dz]=W(x,z+1.18),[cx,cz]=W(x,z+1.90);desk(dx,dz,yaw,1.20,kind);chair(root,cx,cz,yaw)}
+ for(let i=0;i<2;i++){const x=left+.89+pitch*(i+.5),[dx,dz]=W(x,z+1.18),bridgeWidth=Math.max(.12,pitch-1.16);const cap=box(root,wood,dx,.81,dz,bridgeWidth,.12,.77,.035);cap.rotation.y=yaw;const base=box(root,stoneDark,dx,.40,dz,bridgeWidth*.65,.66,.58,.026);base.rotation.y=yaw}
  const [p1x,p1z]=W(left+.43,z+1.96),[p2x,p2z]=W(right-.43,z+1.96);plant(p1x,p1z,.83);plant(p2x,p2z,.86);
  const [b1x,b1z]=W(left+.32,z+.66),[b2x,b2z]=W(right-.32,z+.66);bookshelf(b1x,b1z,Math.PI/2+yaw,.62);bookshelf(b2x,b2z,-Math.PI/2+yaw,.62);
  }
@@ -143,8 +149,8 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  // Low backdrop with inset vertical wall lights; no static background image.
  for(const x of [-7.0,7.0]){const g=panel("",[x,-5.15],[x,1.8],.72,undefined,true);void g}
  // Physically based area-like fill, warm key with true cast shadows and studio rim.
- scene.add(new T.HemisphereLight(0xe3e9dc,0x353a35,1.45));
- const key=new T.DirectionalLight(0xffe8cb,2.52);key.position.set(-7,14,9);key.castShadow=true;key.shadow.mapSize.set(1536,1536);key.shadow.camera.left=-11;key.shadow.camera.right=11;key.shadow.camera.top=11;key.shadow.camera.bottom=-11;key.shadow.camera.near=.5;key.shadow.camera.far=40;key.shadow.bias=-.00025;key.shadow.normalBias=.025;key.shadow.radius=3;scene.add(key);scene.add(key.target);
+ scene.add(new T.HemisphereLight(0xe3e9dc,0x353a35,1.27));
+ const key=new T.DirectionalLight(0xffe7c9,2.26);key.position.set(-7,14,9);key.castShadow=true;key.shadow.mapSize.set(1536,1536);key.shadow.camera.left=-11;key.shadow.camera.right=11;key.shadow.camera.top=11;key.shadow.camera.bottom=-11;key.shadow.camera.near=.5;key.shadow.camera.far=40;key.shadow.bias=-.00025;key.shadow.normalBias=.025;key.shadow.radius=3;scene.add(key);scene.add(key.target);
  const rim=new T.DirectionalLight(0xd9e5db,.86);rim.position.set(7,9,-8);scene.add(rim);const warm=new T.PointLight(0xffa84a,17,15,2);warm.position.set(0,4,-4.2);scene.add(warm);for(const [x,y,z] of [[-4.65,2.2,-2.9],[0,2.3,-2.9],[4.65,2.2,-2.9],[0,2.0,1.05],[-4.2,2.1,4.0],[4.2,2.1,4.05]]){const practical=new T.PointLight(0xffbc6c,4.6,3.7,2);practical.position.set(x,y,z);scene.add(practical)}
  batch(root,true);
  // Each visible robot is an explicitly synthetic persona. Movement only when the fixture event names it.
@@ -152,8 +158,8 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  const bots:Bot[]=[];
  for(const agent of agents){
  const g=new T.Group();root.add(g);const ring=mesh(g,cached("selectionRing",()=>new T.TorusGeometry(.35,.023,8,36)),lamp,0,.065,0,false);ring.rotation.x=Math.PI/2;ring.visible=false;
- const body=new T.Group();g.add(body);ell(body,joint,0,.68,0,.30,.37,.23);ell(body,cream,0,.85,0,.43,.47,.31);ell(body,robotGold,0,.57,.015,.33,.16,.24);box(body,cream,0,.89,.151,.30,.26,.055,.045);box(body,joint,0,.86,.181,.11,.15,.037,.023);ell(body,robotGold,0,.94,.191,.063,.063,.028);cyl(body,joint,0,1.10,0,.067,.13);
- const head=new T.Group();head.position.set(0,1.30,0);body.add(head);ell(head,robotGold,0,0,0,.43,.46,.42);ell(head,cream,0,.034,-.025,.405,.43,.39);ell(head,visor,0,-.025,.105,.389,.268,.27);for(const x of [-.078,.078])ell(head,eye,x,-.012,.233,.056,.064,.025);for(const x of [-.215,.215]){const e=cyl(head,robotGold,x,0,0,.10,.07);e.rotation.z=Math.PI/2;const cap=cyl(head,joint,x*1.08,0,0,.064,.03);cap.rotation.z=Math.PI/2}
+ const body=new T.Group();g.add(body);ell(body,joint,0,.68,0,.30,.37,.23);ell(body,cream,0,.85,0,.43,.47,.31);for(const x of [-.19,.19])box(body,robotGold,x,.86,.02,.045,.24,.17,.018);ell(body,robotGold,0,.57,.015,.33,.16,.24);box(body,cream,0,.89,.151,.30,.26,.055,.045);box(body,joint,0,.86,.181,.11,.15,.037,.023);ell(body,robotGold,0,.94,.191,.063,.063,.028);cyl(body,joint,0,1.10,0,.067,.13);
+ const head=new T.Group();head.position.set(0,1.30,0);body.add(head);ell(head,cream,0,0,0,.43,.46,.42);ell(head,cream,0,.034,-.025,.405,.43,.39);ell(head,visor,0,-.025,.105,.389,.268,.27);for(const x of [-.078,.078])ell(head,eye,x,-.012,.233,.056,.064,.025);for(const x of [-.215,.215]){const e=cyl(head,robotGold,x,0,0,.10,.07);e.rotation.z=Math.PI/2;const cap=cyl(head,joint,x*1.08,0,0,.064,.03);cap.rotation.z=Math.PI/2}
  const legs:T.Group[]=[],arms:T.Group[]=[];
  for(const sign of [-1,1]){
  const l=new T.Group();l.position.set(sign*.113,.51,0);body.add(l);ell(l,joint,0,0,0,.155,.16,.15);ell(l,cream,0,-.135,0,.155,.29,.16);ell(l,robotGold,0,-.28,0,.13,.14,.13);ell(l,cream,0,-.385,0,.145,.21,.15);box(l,black,0,-.48,.035,.17,.10,.23,.03);legs.push(l);
@@ -169,24 +175,24 @@ export function createPbrScene(canvas:HTMLCanvasElement){
   renderer.setRenderTarget(rt);renderer.render(ps,pc);const raw=new Uint8Array(n*n*4);renderer.readRenderTargetPixels(rt,0,0,n,n,raw);renderer.setRenderTarget(null);rt.dispose();const c=document.createElement("canvas");c.width=n;c.height=n;const ctx=c.getContext("2d")!;const converted=new Uint8ClampedArray(raw.length);for(let y=0;y<n;y++)converted.set(raw.subarray((n-1-y)*n*4,(n-y)*n*4),y*n*4);ctx.putImageData(new ImageData(converted,n,n),0,0);return c.toDataURL("image/png");
  }catch{renderer.setRenderTarget(null);return undefined}}
  const portrait=makePortrait();
- let lastW=0,lastH=0,currentAngle=0,currentFocus:V=[0,.85,.2],currentZoom=1,shadowOnce=true;
+ let lastW=0,lastH=0,currentAngle=0,currentFocus:V=[0,1.08,.2],currentZoom=1,shadowOnce=true;
  function project(p:V):[number,number]{const v=new T.Vector3(...p).project(camera);return [(v.x*.5+.5)*100,(.5-v.y*.5)*100]}
  function render({angle=0,focus,selected,event,progress=0,reduceMotion=false,showDemoRoster=true}:RenderArgs):Marker[]{
  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;camera.aspect=w/h;shadowOnce=true}
- const target=focus?roomFocus[focus]:[0,.85,.2] as V,k=reduceMotion?1:.19;currentFocus=currentFocus.map((v,i)=>v+(target[i]-v)*k) as V;const focusAngle=focus==="risk"?.72:focus==="execution"?.40:focus==="equities"?-.25:focus==="crypto"?.25:0;currentAngle+=(angle+focusAngle-currentAngle)*k;currentZoom+=((focus?0.50:1)-currentZoom)*k;
+ const target=focus?roomFocus[focus]:[0,1.08,.2] as V,k=reduceMotion?1:.19;currentFocus=currentFocus.map((v,i)=>v+(target[i]-v)*k) as V;const focusAngle=focus==="risk"?.72:focus==="execution"?.40:focus==="equities"?-.25:focus==="crypto"?.25:0;currentAngle+=(angle+focusAngle-currentAngle)*k;currentZoom+=((focus?0.50:1)-currentZoom)*k;
  // Fixed frontal three-quarter, perspective closer to the approved architectural reference.
  const dist=16.85*currentZoom;camera.position.set(currentFocus[0]+Math.sin(currentAngle+.04)*dist,currentFocus[1]+14.25*currentZoom,currentFocus[2]+Math.cos(currentAngle+.04)*dist);
- camera.fov=camera.aspect<1.45?37:29;camera.updateProjectionMatrix();camera.lookAt(...currentFocus);
+ camera.fov=camera.aspect<1.45?37:29.7;camera.updateProjectionMatrix();camera.lookAt(...currentFocus);
  const markers:Marker[]=[];
  for(const [id,p] of Object.entries(roomAnchors)){const [x,y]=project(p);markers.push({id:id as Desk,kind:"desk",text:deskNames[id as Desk],x,y})}
  for(const bot of bots){const a=bot.agent;bot.group.visible=showDemoRoster;if(!showDemoRoster)continue;const [x,z]=positionFor(a,event,progress,reduceMotion);const moving=event?.agent===a.id&&!!event.destination&&!reduceMotion&&progress>0&&progress<1;bot.group.position.set(x,0,z);bot.ring.visible=a.id===selected;
  // Idle demo desk occupants sit, not animate. Actual replay movement derives only from validated event.
  const seated=!moving&&["equities","options","crypto","intelligence","lab","reconciliation","risk","execution","swarm"].includes(a.desk);
  bot.group.rotation.y=seated?(a.desk==="swarm"?Math.atan2(-x,1.10-z):Math.PI+(a.desk==="equities"?.22:a.desk==="crypto"?-.22:a.desk==="risk"?-.35:a.desk==="execution"?-.22:a.desk==="lab"?.12:a.desk==="reconciliation"?-.12:0)):(moving?Math.atan2(event!.destination![0]-a.home[0],event!.destination![1]-a.home[1]):0);
- bot.group.position.y=seated?-.06:0;const body=bot.group.children[1];body.position.y=seated?-.04:0;
+ bot.group.position.y=(a.desk==="intelligence"?.36:0)+(seated?-.025:0);const body=bot.group.children[1];body.position.y=seated?-.04:0;
  bot.legs.forEach((l,i)=>{l.rotation.x=seated?-1.32:moving?Math.sin(progress*Math.PI*8+(i?Math.PI:0))*.42:0});
  bot.arms.forEach((a,i)=>{a.rotation.x=seated?-.68:moving?Math.sin(progress*Math.PI*8+(i?0:Math.PI))*.35:0});
- const [px,py]=project([x,seated?1.48:1.62,z]);let my=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-my)<3.3))break;my+=3.6}markers.push({id:a.id,kind:"agent",text:a.label,x:px,y:my});
+ const [rawX,py]=project([x,(seated?1.48:1.62)+(a.desk==="intelligence"?.36:0),z]);const px=rawX+(a.desk==="options"?5.4:0);let my=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-my)<3.3))break;my+=3.6}markers.push({id:a.id,kind:"agent",text:a.label,x:px,y:my});
  }
  renderer.shadowMap.needsUpdate=shadowOnce||Boolean(event?.destination&&progress>0&&progress<1);shadowOnce=false;
  renderer.render(scene,camera);canvas.dataset.renderer="three-pbr";canvas.dataset.drawCalls=String(renderer.info.render.calls);return markers;
