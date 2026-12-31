@@ -5,6 +5,7 @@ import {agents,deskNames,positionFor,type AgentId,type Desk,type FloorEvent} fro
 import type {Marker} from "./scene-basic";
 import {landPolygons} from "./world-map";
 import {cameraLerp,clampZoom} from "./camera";
+import type {RoomModels} from "./assets";
 type V=[number,number,number]; type Point=[number,number];
 type RenderArgs={angle?:number;focus?:Desk;selected:AgentId;event?:FloorEvent;progress?:number;reduceMotion?:boolean;showDemoRoster?:boolean;zoomScale?:number;cameraProgress?:number};
 const P={stone:0x92918b,stoneLight:0x92958d,stoneDark:0x4b5150,forest:0x103b2c,forestDeep:0x10251d,green:0x285440,wood:0xa7a293,gold:0xb98b40,light:0xffcf78,cream:0xede5d4,black:0x141c1b,visor:0x071711,screen:0x0f211d};
@@ -38,12 +39,13 @@ function screenTexture(kind:"world"|"data"|"risk"|"ledger"|"lab"|"source"|"termi
  for(let i=0;i<4;i++){c.fillStyle="#153b2e";c.fillRect(25,145+i*77,974,62);c.fillStyle="#e8e8e8";c.font="500 29px Arial";c.fillText(lines[i],48,185+i*77);c.fillStyle="#CBA96E";c.textAlign="right";c.fillText("WAIT",970,185+i*77);c.textAlign="left"}
  }
  })}
-export function createPbrScene(canvas:HTMLCanvasElement){
+export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:"high-performance"});
  renderer.setPixelRatio(Math.min(1.25,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,110),root=new T.Group();scene.add(root);
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,110),root=new T.Group();scene.add(root);canvas.dataset.authoredAssets=models?"robot-workstation-library":"procedural-fallback";
  const geom=new Map<string,T.BufferGeometry>(),materials=new Set<T.Material>(),textures=new Set<T.Texture>();
  const keep=<M extends T.Material>(m:M)=>{materials.add(m);return m};const tex=(t:T.Texture)=>{textures.add(t);return t};
+ if(models)for(const model of Object.values(models))model.traverse(o=>{if(o instanceof T.Mesh){for(const m of Array.isArray(o.material)?o.material:[o.material]){materials.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v)}}});
  const stone=keep(new T.MeshStandardMaterial({color:0xadb3b5,map:tex(stoneTexture()),bumpMap:tex(surfaceBump()),bumpScale:.023,roughness:.75}));
  const stoneDark=keep(mat(P.stoneDark,.82)),cap=keep(mat(P.stoneLight,.57)),forest=keep(new T.MeshStandardMaterial({color:0xc1d5b9,map:tex(materialTexture("#16412f",.11)),roughness:.64}));
  const dark=keep(mat(P.forestDeep,.74)),wood=keep(new T.MeshStandardMaterial({color:0xc3c5bd,map:tex(materialTexture("#717571",.14)),bumpMap:tex(surfaceBump()),bumpScale:.008,roughness:.62})),black=keep(mat(P.black,.45)),gold=keep(mat(P.gold,.34,.6));
@@ -91,13 +93,13 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  const leafG=cached("pointed-leaf",()=>{const s=new T.Shape();s.moveTo(0,0);s.bezierCurveTo(-.18,.13,-.18,.37,0,.59);s.bezierCurveTo(.18,.37,.18,.13,0,0);const gg=new T.ShapeGeometry(s,7);const pos=gg.attributes.position;for(let i=0;i<pos.count;i++)pos.setZ(i,Math.sin(pos.getY(i)*Math.PI/.59)*.065);gg.computeVertexNormals();return gg});
  for(let i=0;i<12;i++){const a=i*2.399,rad=.06+seeded(i)*.10,yy=.55+seeded(i+8)*.36;const stem=cyl(g,wood,Math.cos(a)*rad,.62,Math.sin(a)*rad,.014,.49);stem.rotation.z=(i%2?.17:-.17);for(let j=0;j<2;j++){const v=mesh(g,leafG,leafMats[(i+j)%4],Math.cos(a)*rad,yy+j*.16,Math.sin(a)*rad);v.rotation.set(.75+seeded(i+42)*.50,a+j*.42,(i%2?1:-1)*.40);v.scale.set(.83,.75+seeded(i+j)*.25,.83)}}
  }
- function bookshelf(x:number,z:number,rotation=0,w=.7){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rotation;root.add(g);box(g,stoneDark,0,.78,0,w,1.55,.27,.03);box(g,wood,0,.78,.11,w-.07,1.5,.08,.01);for(let r=0;r<4;r++){box(g,stone,0,.16+r*.38,.26,w,.05,.34,.015);box(g,lamp,0,.19+r*.38,.34,w-.09,.018,.025,.005,false);for(let i=0;i<6;i++){const h=.15+seeded(i+r*6)*.16,book=bookMats[(i+r)%5];box(g,book,-w/2+.065+i*(w-.11)/6,.19+r*.38+h/2,.29,.071,h,.165,.007)}}}
+ function bookshelf(x:number,z:number,rotation=0,w=.7){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rotation;root.add(g);if(models){const asset=models.library.clone(true);asset.scale.x=w/.72;g.add(asset);return}box(g,stoneDark,0,.78,0,w,1.55,.27,.03);box(g,wood,0,.78,.11,w-.07,1.5,.08,.01);for(let r=0;r<4;r++){box(g,stone,0,.16+r*.38,.26,w,.05,.34,.015);box(g,lamp,0,.19+r*.38,.34,w-.09,.018,.025,.005,false);for(let i=0;i<6;i++){const h=.15+seeded(i+r*6)*.16,book=bookMats[(i+r)%5];box(g,book,-w/2+.065+i*(w-.11)/6,.19+r*.38+h/2,.29,.071,h,.165,.007)}}}
  function chair(parent:T.Object3D,x:number,z:number,rotation=0,elevation=0){const g=new T.Group();g.position.set(x,elevation,z);g.rotation.y=rotation;parent.add(g);contact(g,0,0,.75,.68);cyl(g,black,0,.16,0,.26,.08);cyl(g,gold,0,.28,0,.045,.28);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const b=box(g,black,Math.cos(a)*.15,.10,Math.sin(a)*.15,.27,.05,.06,.014);b.rotation.y=-a;cyl(g,joint,Math.cos(a)*.28,.055,Math.sin(a)*.28,.04,.085)}
  box(g,black,0,.43,0,.48,.15,.47,.07);box(g,black,0,.70,.21,.49,.48,.13,.07);box(g,stoneDark,0,.73,.28,.39,.37,.035,.025);box(g,black,0,.73,.302,.32,.31,.025,.02);for(const x of [-.25,.25]){box(g,black,x,.55,.03,.06,.07,.31,.02);box(g,black,x,.46,.03,.05,.19,.05,.015)}return g}
  function desk(x:number,z:number,yaw=0,w=1.62,kind:"data"|"risk"|"ledger"|"lab"="data",elevation=0){const g=new T.Group();g.position.set(x,elevation,z);g.rotation.y=yaw;root.add(g);contact(g,0,0,w+.35,1.20);
  // Sculpted, beveled workstation with metal edges, dual monitor arms and drawer seams.
- box(g,stoneDark,0,.39,-.06,w,.73,.64,.08);box(g,stone,0,.39,.245,w-.08,.62,.06,.04);for(const xx of [-w*.34,w*.34]){box(g,dark,xx,.40,.28,w*.25,.54,.045,.025);box(g,gold,xx,.62,.31,w*.16,.018,.02,.005)}
- box(g,wood,0,.81,0,w+.18,.12,.86,.09);box(g,gold,0,.75,.39,w-.02,.045,.055,.014);box(g,black,0,.885,.22,.47,.025,.18,.02);const keys=mesh(g,cached("keyboard-plane",()=>new T.PlaneGeometry(.44,.16)),keyboardMat,0,.901,.22,false);keys.rotation.x=-Math.PI/2;ell(g,black,.34,.89,.23,.09,.048,.15);box(g,stone,.38,.885,-.02,.16,.035,.12,.012);
+ if(models){const asset=models.workstation.clone(true);asset.scale.x=(w+.12)/1.40;g.add(asset)}else{box(g,stoneDark,0,.39,-.06,w,.73,.64,.08);box(g,stone,0,.39,.245,w-.08,.62,.06,.04);for(const xx of [-w*.34,w*.34]){box(g,dark,xx,.40,.28,w*.25,.54,.045,.025);box(g,gold,xx,.62,.31,w*.16,.018,.02,.005)}
+ box(g,wood,0,.81,0,w+.18,.12,.86,.09);box(g,gold,0,.75,.39,w-.02,.045,.055,.014)}box(g,black,0,.885,.22,.47,.025,.18,.02);const keys=mesh(g,cached("keyboard-plane",()=>new T.PlaneGeometry(.44,.16)),keyboardMat,0,.901,.22,false);keys.rotation.x=-Math.PI/2;ell(g,black,.34,.89,.23,.09,.048,.15);box(g,stone,.38,.885,-.02,.16,.035,.12,.012);
  for(const xx of [-w*.25,w*.25]){box(g,black,xx,.96,-.22,.055,.21,.055,.012);box(g,black,xx,.875,-.20,.16,.04,.105,.012);display(g,xx,1.17,-.23,.60,.36,"terminal")}
  box(g,stoneDark,w*.38,.89,.24,.1,.035,.15,.02);return g}
  // Warm tiled platform and layered brass cutaway edge, deliberately subordinate to the room.
@@ -168,10 +170,11 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  const rim=new T.DirectionalLight(0xd9e5db,.64);rim.position.set(7,9,-8);scene.add(rim);const warm=new T.PointLight(0xffa84a,17,15,2);warm.position.set(0,4,-4.2);scene.add(warm);for(const [x,y,z] of [[-4.65,2.2,-2.9],[0,2.3,-2.9],[4.65,2.2,-2.9],[0,2.0,1.5],[-4.2,2.1,4.65],[4.2,2.1,4.7]]){const practical=new T.PointLight(0xffba6c,13.0,4.2,2);practical.position.set(x,y,z);scene.add(practical)}
  batch(root,true);
  // Each visible robot is an explicitly synthetic persona. Movement only when the fixture event names it.
- type Bot={group:T.Group;head:T.Group;legs:T.Group[];shins:T.Group[];arms:T.Group[];forearms:T.Group[];ring:T.Mesh;agent:(typeof agents)[number]};
+ type Bot={group:T.Group;head:T.Object3D;legs:T.Object3D[];shins:T.Object3D[];arms:T.Object3D[];forearms:T.Object3D[];ring:T.Mesh;agent:(typeof agents)[number]};
  const bots:Bot[]=[];
  for(const agent of agents){
  const g=new T.Group();root.add(g);const ring=mesh(g,cached("selectionRing",()=>new T.TorusGeometry(.35,.023,8,36)),lamp,0,.065,0,false);ring.rotation.x=Math.PI/2;ring.visible=false;
+ if(models){const body=models.robot.getObjectByName("RobotBody")!.clone(true);g.add(body);const get=(name:string)=>body.getObjectByName(name)!;const pair=(base:string)=>[get(base+"_L"),get(base+"_R")];const arms=pair("Arm");arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*.10);bots.push({group:g,head:get("RobotHead"),legs:pair("Leg"),shins:pair("Shin"),arms,forearms:pair("Forearm"),ring,agent});continue}
  const body=new T.Group();g.add(body);ell(body,joint,0,.68,0,.30,.37,.23);ell(body,cream,0,.85,0,.43,.47,.31);for(const x of [-.19,.19])box(body,robotGold,x,.86,.02,.045,.24,.17,.018);ell(body,robotGold,0,.57,.015,.33,.16,.24);box(body,cream,0,.89,.151,.30,.26,.055,.045);box(body,joint,0,.86,.181,.11,.15,.037,.023);ell(body,robotGold,0,.94,.191,.063,.063,.028);cyl(body,joint,0,1.10,0,.067,.13);
  const head=new T.Group();head.position.set(0,1.30,0);body.add(head);ell(head,cream,0,0,0,.43,.46,.42);ell(head,cream,0,.034,-.025,.405,.43,.39);ell(head,visor,0,-.025,.105,.389,.268,.27);for(const x of [-.078,.078])ell(head,eye,x,-.012,.233,.056,.064,.025);for(const x of [-.215,.215]){const e=cyl(head,robotGold,x,0,0,.10,.07);e.rotation.z=Math.PI/2;const cap=cyl(head,joint,x*1.08,0,0,.064,.03);cap.rotation.z=Math.PI/2}
  const legs:T.Group[]=[],shins:T.Group[]=[],arms:T.Group[]=[],forearms:T.Group[]=[];
