@@ -29,7 +29,7 @@ const DEMO_RUN="11111111-1111-4111-8111-111111111111";
 const base={run_id:DEMO_RUN,payload_version:1 as const};
 export const demoWire:readonly WireEvent[]=[
  {...base,event_id:"00000000-0000-4000-8000-000000000001",sequence:1,event_type:"evidence.validated",agent_role:"MarketIntel",room:"market_wall",desk:"equity",status:"illustrative",summary:"Research note ready for review",occurred_at:"2024-01-01T00:01:00Z"},
- {...base,event_id:"00000000-0000-4000-8000-000000000002",sequence:2,event_type:"assigned",agent_role:"EquityResearch",room:"research_pod",desk:"equity",status:"review_example",summary:"Equities desk reviews the note",occurred_at:"2024-01-01T00:03:00Z"},
+ {...base,event_id:"00000000-0000-4000-8000-000000000002",sequence:2,event_type:"assigned",agent_role:"EquityResearch",room:"research_pod",desk:"equity",status:"review_example",summary:"Stocks research checks the note",occurred_at:"2024-01-01T00:03:00Z"},
  {...base,event_id:"00000000-0000-4000-8000-000000000003",sequence:3,event_type:"risk.blocked",agent_role:"SafetyEngine",room:"risk_station",desk:"equity",status:"BLOCK",failure_reason:"RISK_LIMIT_EXCEEDED",summary:"Risk stopped a sample order",occurred_at:"2024-01-01T00:05:00Z"},
  {...base,event_id:"00000000-0000-4000-8000-000000000004",sequence:4,event_type:"reconciliation.ok",agent_role:"Treasury",room:"treasury",status:"illustrative_receipt",summary:"Blocked decision recorded",receipt_id:"DEMO-004",occurred_at:"2024-01-01T00:07:00Z"},
 ];

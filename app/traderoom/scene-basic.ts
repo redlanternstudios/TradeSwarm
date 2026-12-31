@@ -93,7 +93,7 @@ export function createScene(canvas:HTMLCanvasElement){
  const desired=focus?deskMarkers[focus]:[0,.7,0] as V,k=reduceMotion?1:.14;cameraAngle+=(angle+.13-cameraAngle)*k;cameraTarget=cameraTarget.map((v,i)=>v+(desired[i]-v)*k) as V;cameraWidth+=((focus?8.5:17.1)-cameraWidth)*k;cameraHeight+=((focus?5.5:10.5)-cameraHeight)*k;const a=cameraAngle,aspect=width/height,target=cameraTarget,viewH=Math.max(cameraHeight,cameraWidth/aspect);
  vp=multiply(ortho(viewH*aspect,viewH),look([Math.sin(a)*24+target[0],13.8+target[1],Math.cos(a)*24+target[2]],target));gl.uniformMatrix4fv(vpLoc,false,vp);world.forEach(draw);
  const markers:Marker[]=Object.entries(deskMarkers).map(([id,p])=>{const [x,y]=project(p);return {id:id as Desk,kind:"desk",text:deskNames[id as Desk],x,y}});
- for(const agent of agents){if(!showDemoRoster)continue;const [x,z]=positionFor(agent,event,progress,reduceMotion);robot(x,z,selected===agent.id,event?.agent===agent.id&&!reduceMotion?progress:0);const [px,py]=project([x,1.47,z]);let markerY=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-markerY)<3.3))break;markerY+=3.6}markers.push({id:agent.id,kind:"agent",text:agent.name,x:px,y:markerY})}
+ for(const agent of agents){if(!showDemoRoster)continue;const [x,z]=positionFor(agent,event,progress,reduceMotion);robot(x,z,selected===agent.id,event?.agent===agent.id&&!reduceMotion?progress:0);const [px,py]=project([x,1.47,z]);let markerY=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-markerY)<3.3))break;markerY+=3.6}markers.push({id:agent.id,kind:"agent",text:agent.label,x:px,y:markerY})}
  return markers;
  },
  dispose(){buffers.forEach(b=>gl.deleteBuffer(b));gl.deleteProgram(pr);gl.deleteShader(vs);gl.deleteShader(fs)}

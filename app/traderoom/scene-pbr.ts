@@ -16,7 +16,7 @@ function tiledTexture(){const t=canvasTexture(256,256,c=>{c.fillStyle="#807667";
 function labelTexture(text:string,sub:string|undefined,aspect:number){const width=1024,height=Math.max(76,Math.round(width/aspect));return canvasTexture(width,height,c=>{c.fillStyle="#10271d";c.fillRect(0,0,width,height);c.fillStyle="#CBA96E";c.fillRect(0,height-3,width,2);c.fillStyle="#f9df9e";c.textAlign="center";c.textBaseline="middle";let font=Math.floor(height*(sub?.52:.64));c.font="700 "+font+"px Orbitron, Arial, sans-serif";while(c.measureText(text).width>width*.94&&font>16){font--;c.font="700 "+font+"px Orbitron, Arial, sans-serif"}c.fillText(text,width/2,height*(sub?.35:.49));if(sub){c.font="600 "+Math.floor(height*.25)+"px Inter,Arial,sans-serif";c.fillStyle="#e7ddc5";c.fillText(sub,width/2,height*.76,width*.91)}})}
 function screenTexture(kind:"world"|"data"|"risk"|"ledger"|"lab"){return canvasTexture(1024,512,c=>{
  c.fillStyle="#081913";c.fillRect(0,0,1024,512);c.strokeStyle="#24493b";c.lineWidth=1;for(let i=0;i<1024;i+=48){c.beginPath();c.moveTo(i,0);c.lineTo(i,512);c.stroke()}for(let i=0;i<512;i+=42){c.beginPath();c.moveTo(0,i);c.lineTo(1024,i);c.stroke()}
- c.fillStyle="#75ab85";c.font="600 27px Arial";c.fillText("DEMO VIEW · NO VERIFIED FEED",28,40);
+ c.fillStyle="#75ab85";c.font="600 27px Arial";c.fillText("DEMO VIEW · NO VERIFIED DATA",28,40);
  if(kind==="world"){
   const polys=[[[10,48],[35,22],[78,17],[115,7],[157,19],[182,35],[160,49],[140,45],[125,62],[103,65],[88,88],[71,89],[68,114],[52,97],[47,75],[25,66]],[[71,121],[95,117],[114,141],[113,163],[99,205],[79,238],[69,210],[65,173],[52,151]],[[220,37],[241,20],[277,17],[290,34],[267,52],[240,62]],[[246,82],[278,67],[311,79],[338,115],[323,147],[304,186],[279,209],[266,175],[243,144],[233,113]],[[287,51],[322,21],[363,31],[394,15],[445,34],[492,28],[522,58],[497,77],[472,70],[447,97],[421,84],[407,111],[385,117],[373,94],[337,84],[324,63]],[[405,119],[429,132],[440,153],[416,157],[398,137]],[[473,169],[510,153],[540,164],[561,200],[534,216],[500,211],[475,197]]];
   c.save();c.translate(108,83);c.scale(1.43,1.43);c.fillStyle="#5b9a73";for(const poly of polys){c.beginPath();poly.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()}c.restore();
@@ -89,7 +89,7 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  panel("",[-6.8,-4.85],[-3.7,-6.02],2.95,undefined,true);panel("",[3.7,-6.02],[6.8,-4.85],2.95,undefined,true);
  for(const s of [-1,1]){panel("",[s*7.0,-4.85],[s*7.5,-2.3],1.77,undefined,true);bookshelf(s*5.4,-5.23,0,.86);plant(s*6.42,-4.82,1.30)}
  // Three faceted research bays, open front; signed rear / angled side wall segments.
- const bay=(id:"equities"|"options"|"crypto",center:number,z:number)=>{const left=center-1.85,right=center+1.85;const back=panel(id.toUpperCase(),[left,z-1.07],[right,z-1.07],2.3);display(back,0,1.03,.24,3.1,.83,"data");panel("",[left-.42,z-.04],[left,z-1.07],1.95,undefined,true);panel("",[right,z-1.07],[right+.42,z-.03],1.95,undefined,true);box(root,glass,left-.42,.77,z+.36,.06,1.31,1.01,.01,false);box(root,glass,right+.42,.77,z+.36,.06,1.31,1.01,.01,false);
+ const bay=(id:"equities"|"options"|"crypto",center:number,z:number)=>{const left=center-1.85,right=center+1.85;const back=panel(id==="equities"?"STOCKS / EQUITIES":id==="options"?"OPTIONS": "CRYPTO",[left,z-1.07],[right,z-1.07],2.3);display(back,0,1.03,.24,3.1,.83,"data");panel("",[left-.42,z-.04],[left,z-1.07],1.95,undefined,true);panel("",[right,z-1.07],[right+.42,z-.03],1.95,undefined,true);box(root,glass,left-.42,.77,z+.36,.06,1.31,1.01,.01,false);box(root,glass,right+.42,.77,z+.36,.06,1.31,1.01,.01,false);
  for(let i=0;i<3;i++){const px=center+(i-1)*1.20;desk(px,z-.10,0,1.02);chair(root,px,z+.70)}
  plant(left+.08,z-.05,.72);plant(right-.08,z-.05,.72)
  };
@@ -104,21 +104,21 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  // Curved central deliberation chamber; faceted stone architectural wall with glass front rail.
  const cx=0,cz=.75,radius=2.34;
  for(let i=0;i<12;i++){const a=Math.PI+i*Math.PI/12,b=Math.PI+(i+1)*Math.PI/12;const pa:[number,number]=[Math.cos(a)*radius,cz+Math.sin(a)*radius],pb:[number,number]=[Math.cos(b)*radius,cz+Math.sin(b)*radius];const height=i===5||i===6?1.83:1.42;panel("",pa,pb,height,undefined,true)}
- const central=panel("SWARM",[-1.16,cz-radius+.16],[1.16,cz-radius+.16],2.18,"DELIBERATION");void central;
+ const central=panel("SWARM",[-1.16,cz-radius+.16],[1.16,cz-radius+.16],2.18,"DECISION REVIEW");void central;
  cyl(root,stoneDark,cx,.10,cz,2.24,.17);cyl(root,stone,cx,.22,cz,2.19,.09);cyl(root,dark,cx,.28,cz,2.11,.055);cyl(root,stoneDark,cx,.56,cz,1.49,.60);cyl(root,gold,cx,.88,cz,1.68,.10);cyl(root,wood,cx,.945,cz,1.63,.08);cyl(root,gold,cx,.998,cz,1.21,.045);cyl(root,forest,cx,1.023,cz,1.16,.035);
  // Decorative fine-ring center surface with exact brand-neutral emblem treatment (no substitute logo).
  for(const r of [1.04,.78,.39]){const tor=mesh(root,cached("ring:"+r,()=>new T.TorusGeometry(r,.012,6,64)),gold,cx,1.048,cz,false);tor.rotation.x=Math.PI/2}
  for(let i=0;i<8;i++){const a=(i/8)*Math.PI*2,x=Math.sin(a),z=Math.cos(a);chair(root,cx+x*1.91,cz+z*1.91,a);const g=new T.Group();g.position.set(cx+x*1.40,1.018,cz+z*1.40);g.rotation.y=a+Math.PI;root.add(g);display(g,0,.12,0,.43,.22,"data")}
  for(let i=0;i<14;i++){const a=i*Math.PI/14,b=(i+1)*Math.PI/14;const pa:[number,number]=[Math.cos(a)*2.36,cz+Math.sin(a)*2.36],pb:[number,number]=[Math.cos(b)*2.36,cz+Math.sin(b)*2.36];if(i===6||i===7)continue;segment(pa,pb,gold,.43,.048,.045);segment(pa,pb,gold,.14,.04,.04);const x=pa[0],z=pa[1];box(root,gold,x,.30,z,.038,.39,.038,.008,false)}
  // Right side rooms are inset and angled, open readable fronts; no fictitious metrics.
- const riskWall=panel("RISK GATE",[5.75,-1.86],[7.39,-.93],2.53);display(riskWall,0,1.03,.25,1.25,1.06,"risk");desk(6.27,-.38,-.40,1.17,"risk");chair(root,6.65,.25,-.4);
- const executionWall=panel("PAPER EXECUTION",[5.03,1.60],[7.48,2.35],2.40);display(executionWall,0,1.04,.25,1.7,.90,"data");desk(6.30,3.23,-.23,1.2);chair(root,6.49,3.97,-.23);
+ const riskWall=panel("RISK REVIEW GATE",[5.75,-1.86],[7.39,-.93],2.53);display(riskWall,0,1.03,.25,1.25,1.06,"risk");desk(6.27,-.38,-.40,1.17,"risk");chair(root,6.65,.25,-.4);
+ const executionWall=panel("PAPER ORDERS",[5.03,1.60],[7.48,2.35],2.40);display(executionWall,0,1.04,.25,1.7,.90,"data");desk(6.30,3.23,-.23,1.2);chair(root,6.49,3.97,-.23);
  // Foreground cutaway architecture, browsable working stations.
  function frontRoom(name:string,left:number,right:number,z:number,kind:"lab"|"ledger"){const back=panel(name,[left+.47,z],[right-.47,z],2.60);display(back,0,1.08,.245,right-left-1.55,1.06,kind);panel("",[left,z+.77],[left+.47,z],2.17,undefined,true);panel("",[right-.47,z],[right,z+.77],2.17,undefined,true);panel("",[left,z+.77],[left,z+2.72],1.35,undefined,true);panel("",[right,z+2.72],[right,z+.77],1.35,undefined,true);
  for(let i=0;i<3;i++){const x=left+.89+(right-left-1.78)*i/2;desk(x,z+1.57,0,1.13,kind);chair(root,x,z+2.35)}
  plant(left+.43,z+2.62,.83);plant(right-.43,z+2.63,.86);bookshelf(left+.32,z+.66,Math.PI/2,.62);bookshelf(right-.32,z+.66,-Math.PI/2,.62)
  }
- frontRoom("STRATEGY LAB",-7.28,-1.35,3.0,"lab");frontRoom("RECONCILIATION",1.35,5.35,3.2,"ledger");
+ frontRoom("STRATEGY TESTING",-7.28,-1.35,3.0,"lab");frontRoom("RECONCILIATION",1.35,5.35,3.2,"ledger");
  for(const [x,z] of [[-6.96,-.62],[-5.8,1.9],[-2.8,2.0],[2.85,2.0],[7.14,5.8],[6.95,-2.4],[1.2,5.9],[-1.2,5.9]])plant(x,z,.9);
  // Low backdrop with inset vertical wall lights; no static background image.
  for(const x of [-7.0,7.0]){const g=panel("",[x,-5.15],[x,1.8],.72,undefined,true);void g}
@@ -166,7 +166,7 @@ export function createPbrScene(canvas:HTMLCanvasElement){
  bot.group.position.y=seated?-.06:0;const body=bot.group.children[1];body.position.y=seated?-.16:0;
  bot.legs.forEach((l,i)=>{l.rotation.x=seated?-1.32:moving?Math.sin(progress*Math.PI*8+(i?Math.PI:0))*.42:0});
  bot.arms.forEach((a,i)=>{a.rotation.x=seated?-.68:moving?Math.sin(progress*Math.PI*8+(i?0:Math.PI))*.35:0});
- const [px,py]=project([x,seated?1.3:1.55,z]);let my=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-my)<3.3))break;my+=3.6}markers.push({id:a.id,kind:"agent",text:a.name,x:px,y:my});
+ const [px,py]=project([x,seated?1.3:1.55,z]);let my=py;for(let pass=0;pass<8;pass++){if(!markers.some(m=>Math.abs(m.x-px)<7&&Math.abs(m.y-my)<3.3))break;my+=3.6}markers.push({id:a.id,kind:"agent",text:a.label,x:px,y:my});
  }
  renderer.shadowMap.needsUpdate=shadowOnce||Boolean(event?.destination&&progress>0&&progress<1);shadowOnce=false;
  renderer.render(scene,camera);canvas.dataset.renderer="three-pbr";canvas.dataset.drawCalls=String(renderer.info.render.calls);return markers;
