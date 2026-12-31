@@ -4,7 +4,9 @@ import { createClient } from "@/lib/supabase/client"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
-import { Logo } from "@/components/logo"
+import { PasswordField } from "../password-field"
+import styles from "../auth.module.css"
+import { accountError } from "../auth-errors"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
@@ -12,14 +14,16 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+  // Cosmetic only. The independent server-side owner-preview gate is authoritative.
+  const ownerPreview = process.env.NEXT_PUBLIC_TRADEROOM_OWNER_PREVIEW === "true"
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    const supabase = createClient()
     setIsLoading(true)
     setError(null)
 
     try {
+      const supabase = createClient()
       const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -27,82 +31,44 @@ export default function LoginPage() {
       if (error) throw error
       router.push("/")
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred")
+      setError(accountError(error, "signin"))
     } finally {
       setIsLoading(false)
     }
   }
 
+
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-[#0a0a0a] p-6">
-      <div className="w-full max-w-[380px]">
-        <div className="mb-8 flex flex-col items-center">
-          <Logo variant="icon" size="xl" />
-          <div className="mt-3 text-lg font-bold tracking-wide">
-            <span className="text-[#C5A028]">TRADE</span>
-            <span className="text-[#1B5E20]">SWARM</span>
-          </div>
-          <p className="mt-2 text-sm text-[#6b6b6b]">Sign in to your account</p>
+    <>
+      <header className={styles.formHeader}>
+        <p className={styles.eyebrow}>WELCOME BACK</p>
+        <h1 id="auth-title">Sign in</h1>
+        <p>Use your TradeSwarm account to continue.</p>
+      </header>
+      <form className={styles.form} onSubmit={handleLogin} aria-busy={isLoading}>
+        <div className={styles.field}>
+          <label htmlFor="email">Email address</label>
+          <input
+            id="email"
+            type="email"
+            placeholder="you@example.com"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
         </div>
-
-        <div className="rounded-xl border border-[#1f1f1f] bg-[#141414] p-6">
-          <form onSubmit={handleLogin} className="flex flex-col gap-4" suppressHydrationWarning>
-            <div className="flex flex-col gap-2" suppressHydrationWarning>
-              <label htmlFor="email" className="text-sm font-medium text-white">
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                placeholder="you@example.com"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                suppressHydrationWarning
-                className="h-12 w-full rounded-lg border border-[#1f1f1f] bg-[#0a0a0a] px-4 text-base text-white placeholder:text-[#6b6b6b] focus:border-[#c9a227] focus:outline-none"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2" suppressHydrationWarning>
-              <label htmlFor="password" className="text-sm font-medium text-white">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                suppressHydrationWarning
-                className="h-12 w-full rounded-lg border border-[#1f1f1f] bg-[#0a0a0a] px-4 text-base text-white placeholder:text-[#6b6b6b] focus:border-[#c9a227] focus:outline-none"
-              />
-            </div>
-
-            {error && (
-              <p className="rounded-lg bg-[#ff4444]/10 p-3 text-sm text-[#ff4444]">
-                {error}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="mt-2 h-12 rounded-lg bg-[#c9a227] font-semibold text-[#0c0c0c] transition-all hover:bg-[#d4af37] disabled:opacity-50"
-            >
-              {isLoading ? "Signing in..." : "Sign In"}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-[#6b6b6b]">
-            Don&apos;t have an account?{" "}
-            <Link href="/auth/sign-up" className="text-[#c9a227] hover:underline">
-              Sign up
-            </Link>
-          </p>
-        </div>
-      </div>
-    </div>
+        <PasswordField id="password" label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
+        {error && <p role="alert" className={styles.error}>{error}</p>}
+        <button type="submit" className={styles.primary} disabled={isLoading}>
+          {isLoading ? "Signing in…" : "Sign in"} <span aria-hidden="true">→</span>
+        </button>
+      </form>
+      {ownerPreview
+        ? <p className={styles.ownerNotice}>Owner preview &middot; registration is not available here.</p>
+        : <p className={styles.alternate}>New to TradeSwarm? <Link href="/auth/sign-up">Create an account</Link></p>}
+    </>
   )
 }
