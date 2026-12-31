@@ -22,10 +22,12 @@ test("heartbeat freshness never labels demo or disconnected live",()=>{
  assert.equal(connectionBadge("REPLAY",true,10,10),"REPLAY");
  assert.equal(connectionBadge("LIVE",false,10,10),"DISCONNECTED");
  assert.equal(connectionBadge("LIVE",true,10,15010),"STALE");
- assert.equal(connectionBadge("LIVE",true,10,100),"LIVE PAPER");
+ assert.equal(connectionBadge("LIVE",true,10,100),"HELD");
  assert.equal(connectionBadge("LIVE",true,NaN,100),"STALE");
  assert.equal(connectionBadge("LIVE",true,101,100),"STALE");
  assert.equal(connectionBadge("LIVE",true,10,Infinity),"STALE");
+ assert.equal(connectionBadge("LIVE",true,undefined,100),"STALE");
+ assert.equal(connectionBadge("LIVE",true,-10,100),"STALE");
 });
 
 
@@ -41,6 +43,9 @@ test("demo presentation binds exact source IDs/roles/time, independent of input 
  assert.equal(bindDemoFloorEvents(fixture,agents,demoWire).kind,"demo");
  assert.equal(bindDemoFloorEvents(fixture,agents,[...demoWire].reverse()).kind,"demo");
  assert.equal(bindDemoFloorEvents(fixture,agents,demoWire.slice(1)).kind,"unavailable");
- const mutations=[{summary:"Wrong summary"},{agent_role:"SafetyEngine"},{occurred_at:"2024-01-01T00:01:01Z"},{event_type:"assigned"},{run_id:"22222222-2222-4222-8222-222222222222"}];
+ const mutations=[{summary:"Wrong summary"},{agent_role:"SafetyEngine"},{occurred_at:"2024-01-01T00:01:01Z"},{event_type:"assigned"},{run_id:"22222222-2222-4222-8222-222222222222"},{status:"unexpected"},{receipt_id:"invented"}];
  for(const m of mutations)assert.equal(bindDemoFloorEvents(fixture,agents,[{...demoWire[0],...m},...demoWire.slice(1)]).kind,"unavailable");
+ assert.equal(bindDemoFloorEvents(fixture,agents,[...demoWire.slice(0,2),{...demoWire[2],failure_reason:"CHANGED"},demoWire[3]]).kind,"unavailable");
+ assert.equal(bindDemoFloorEvents(fixture,agents,[...demoWire.slice(0,2),{...demoWire[2],receipt_id:"WRONG"},demoWire[3]]).kind,"unavailable");
+ assert.equal(bindDemoFloorEvents(fixture,agents,[...demoWire.slice(0,2),{...demoWire[2],correlation_id:"WRONG"},demoWire[3]]).kind,"unavailable");
 });

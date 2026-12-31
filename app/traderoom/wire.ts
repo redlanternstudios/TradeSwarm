@@ -29,14 +29,14 @@ export function applyWire(state:WireState,input:unknown):{status:"applied"|"dupl
 }
 export function connectionBadge(mode:"DEMO"|"REPLAY"|"LIVE",connected:boolean,lastHeartbeatMs:number,nowMs:number){
  if(mode==="DEMO")return "DEMO";if(mode==="REPLAY")return "REPLAY";
- if(!connected)return "DISCONNECTED";if(!Number.isFinite(lastHeartbeatMs)||!Number.isFinite(nowMs)||lastHeartbeatMs<=0||nowMs<lastHeartbeatMs)return "STALE";return nowMs-lastHeartbeatMs>=15000?"STALE":"LIVE PAPER";
+ if(!connected)return "DISCONNECTED";if(!Number.isFinite(lastHeartbeatMs)||!Number.isFinite(nowMs)||lastHeartbeatMs<=0||nowMs<lastHeartbeatMs)return "STALE";return nowMs-lastHeartbeatMs>=15000?"STALE":"HELD"; // v1 is a fixture reader, never an authorized live-readiness evaluator
 }
 const DEMO_RUN="11111111-1111-4111-8111-111111111111";
 const base={run_id:DEMO_RUN,payload_version:1 as const};
 export const demoWire:readonly WireEvent[]=[
  {...base,event_id:"00000000-0000-4000-8000-000000000001",sequence:1,event_type:"evidence.validated",agent_role:"MarketIntel",room:"market_wall",desk:"equity",status:"illustrative",summary:"Research note ready for review",occurred_at:"2024-01-01T00:01:00Z"},
  {...base,event_id:"00000000-0000-4000-8000-000000000002",sequence:2,event_type:"assigned",agent_role:"EquityResearch",room:"research_pod",desk:"equity",status:"review_example",summary:"Stocks research checks the note",occurred_at:"2024-01-01T00:03:00Z"},
- {...base,event_id:"00000000-0000-4000-8000-000000000003",sequence:3,event_type:"risk.blocked",agent_role:"SafetyEngine",room:"risk_station",desk:"equity",status:"BLOCK",failure_reason:"RISK_LIMIT_EXCEEDED",summary:"Risk stopped a sample order",occurred_at:"2024-01-01T00:05:00Z"},
+ {...base,event_id:"00000000-0000-4000-8000-000000000003",sequence:3,event_type:"risk.blocked",agent_role:"SafetyEngine",room:"risk_station",desk:"equity",status:"BLOCK",failure_reason:"RISK_LIMIT_EXCEEDED",receipt_id:"DEMO-R-002",correlation_id:"DEMO-002",summary:"Risk stopped a sample order",occurred_at:"2024-01-01T00:05:00Z"},
  {...base,event_id:"00000000-0000-4000-8000-000000000004",sequence:4,event_type:"reconciliation.ok",agent_role:"Treasury",room:"treasury",status:"illustrative_receipt",summary:"Blocked decision recorded",receipt_id:"DEMO-004",occurred_at:"2024-01-01T00:07:00Z"},
 ];
 export function projectDemoWire(){
@@ -54,7 +54,7 @@ export function bindDemoFloorEvents(planned:readonly FloorEvent[],roster:readonl
  for(const raw of events){const result=wireEventSchema.safeParse(raw);if(!result.success||byId.has(result.data.event_id))return unavailable;byId.set(result.data.event_id,result.data)}
  const result:FloorEvent[]=[];
  for(const p of planned){const r=p.wireRef,ev=byId.get(r.eventId),agent=roster.find(a=>a.id===p.agent);
-  if(!ev||!agent||agent.roleSource!=="observed-wire-role"||agent.canonicalRole!==r.agentRole||ev.run_id!==r.runId||ev.sequence!==r.sequence||ev.event_type!==r.eventType||ev.agent_role!==r.agentRole||ev.occurred_at!==r.occurredAt||ev.summary!==p.title||ev.occurred_at.slice(11,16)!==p.tick)return unavailable;
+  if(!ev||!agent||agent.roleSource!=="observed-wire-role"||agent.canonicalRole!==r.agentRole||ev.run_id!==r.runId||ev.sequence!==r.sequence||ev.event_type!==r.eventType||ev.agent_role!==r.agentRole||ev.occurred_at!==r.occurredAt||ev.status!==r.status||(ev.failure_reason??null)!==(r.failureReason??null)||(ev.receipt_id??null)!==(r.receiptId??null)||(ev.correlation_id??null)!==(r.correlationId??null)||ev.summary!==p.title||ev.occurred_at.slice(11,16)!==p.tick)return unavailable;
   if(result.some(f=>f.wireRef.eventId===r.eventId)||r.sequence!==result.length+1)return unavailable;
   result.push(p);
  }
