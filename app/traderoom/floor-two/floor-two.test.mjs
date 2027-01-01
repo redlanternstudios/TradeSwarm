@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {Mesh,Box3,Vector3} from "three";
-import {zones,buildFloorTwoGeometry} from "./geometry.ts";
+import {zones,personas,buildFloorTwoGeometry} from "./geometry.ts";
 import {ownerPreviewDecision,ownerPreviewMode,ownerPreviewPath} from "../../../lib/supabase/owner-preview.ts";
 const id="00000000-0000-4000-8000-000000000001";
 const ref="fictionaltestproject";
@@ -22,21 +22,22 @@ test("Floor Two is exact verified owner GET/HEAD only",async()=>{
  assert.deepEqual(await ownerPreviewDecision({kind:"held"},route,"GET",()=>{throw Error("must not call")}),{kind:"deny",status:503});
  for(const path of [route+"/",route+"/stores",route+"/../floor",route+".png","/api/traderoom/floor-two","/traderoom//floor-two"])assert.equal(ownerPreviewPath(path),"deny");
 });
-test("five unique 3D zone groups, bounded geometry, no phantom agent or live work",()=>{
+test("five unique 3D zone groups, bounded geometry, static design avatars only",()=>{
  assert.deepEqual(zones.map(zone=>zone.id),["marketing","academy","stores","merch","orders"]);
  const floor=buildFloorTwoGeometry();assert.equal(floor.hitGroups.size,5);floor.root.updateMatrixWorld(true);
  for(const z of zones){const group=floor.hitGroups.get(z.id);assert.equal(group.userData.zone,z.id);let count=0;group.traverse(n=>{if(n instanceof Mesh)count++});assert.ok(count>6);
   const box=new Box3().setFromObject(group),size=box.getSize(new Vector3());assert.ok(size.x>2&&size.y>1&&size.z>2);
  }
  assert.equal(floor.root.children.filter(n=>n.name.includes("hub")).length,1);
- assert.equal(floor.root.children.filter(n=>n.userData.zone).length,5);floor.dispose();
+ assert.equal(floor.root.children.filter(n=>n.userData.zone).length,5);
+ let staticAvatars=0,hijabi=0,meshCount=0;floor.root.traverse(n=>{if(n instanceof Mesh)meshCount++;if(n.userData.presentationOnly){assert.equal(n.name,"Static design avatar");staticAvatars++;if(n.userData.visualHeadCovering==="hijab")hijabi++}});assert.equal(staticAvatars,7);assert.deepEqual(personas.map(p=>p.name),["Campaign Scout","Lash Mentor","Store Steward","Merch Curator","Care Concierge","Brand Guardian","Ops Captain"]);assert.equal(hijabi,3);assert.ok(meshCount<160,"static architecture must be batched for render");floor.dispose();
 });
 test("source has independent server gate, no data write, owner-only navigation and accessible fallback",async()=>{
  const page=await readFile(new URL("./page.tsx",import.meta.url),"utf8"),ui=await readFile(new URL("./BeautyFloor.tsx",import.meta.url),"utf8");
  assert.match(page,/mode.kind!=="owner"/);assert.match(page,/supabase.auth.getUser\(\)/);assert.match(page,/isExactPreviewOwner\(mode,data.user\)/);
  assert.doesNotMatch(page,/getSession|\.from\(|\.rpc\(|fetch\(/);
  assert.doesNotMatch(ui,/fetch\(|supabase|\/api\//);
- assert.match(ui,/aria-pressed/);assert.match(ui,/3D rendering unavailable/);assert.match(ui,/prefetch=\{false\}/);assert.match(ui,/No verified event feed/);
+ assert.match(ui,/aria-pressed/);assert.match(ui,/3D rendering unavailable/);assert.match(ui,/prefetch=\{false\}/);assert.match(ui,/No verified event feed/);assert.match(ui,/STATIC DESIGN AVATARS/);assert.match(ui,/not active agents/);
  const logo=await readFile(new URL("./brand/beauty-by-red-logo.png",import.meta.url));
  const hash=createHash("sha1").update("blob "+logo.length+"\0").update(logo).digest("hex");assert.equal(hash,"e1c54ea64fde6a401b4f45cbe86d8b69452d78d8");
 });
