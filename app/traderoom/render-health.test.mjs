@@ -33,14 +33,26 @@ test("supported Three shadow config and first frame proof precede marker return"
  assert.match(original,/renderer\.shadowMap\.type=T\.PCFShadowMap/);
  assert.doesNotMatch(original,/PCFSoftShadowMap/);
  assert.match(original,/renderer\.debug\.checkShaderErrors=true/);
- assert.match(original,/renderer\.debug\.onShaderError=\(\)=>\{shaderFailed=true\}/);
- assert.match(original,/renderer\.render\(scene,camera\);\s*assertHealthyRoomFrame\(gl,shaderFailed,renderer\.info\.render\.calls,!verifiedFrame\)/);
- assert.match(original,/verifiedFrame=true;canvas\.dataset\.frameVerified="true"/);
+ assert.match(original,/renderer\.debug\.onShaderError=\(\)=>\{if\(!shaderFailed\)\{canvas\.dataset\.renderFailure="shader-link"/);
+ assert.match(original,/renderer\.render\(scene,camera\);\s*try\{assertHealthyRoomFrame\(gl,shaderFailed,renderer\.info\.render\.calls,!verifiedFrame\)/);
+ assert.match(original,/verifiedFrame=true;delete canvas\.dataset\.renderFailure;canvas\.dataset\.frameVerified="true"/);
 });
 test("Floor fails visibly, discards projected labels and pauses motion without a receipt completion",()=>{
  assert.match(room,/webglcontextlost/);assert.match(room,/setSceneReady\(false\);setMarkers\(\[\]\);onPortrait\(undefined\);onFrameState\(false\)/);
- assert.match(room,/\{sceneReady&&!error&&markers\.map/);assert.match(room,/catch\{cancelAnimationFrame\(frame\);failRender\(\)\}/);
+ assert.match(room,/\{sceneReady&&!error&&markers\.map/);assert.match(room,/catch\{if\(frame!==undefined\)cancelAnimationFrame\(frame\);frame=undefined;failRender\(\)\}/);
  assert.match(room,/role="alert">3D rendering failed/);assert.match(room,/open=\{error\?true:undefined\}/);
  assert.match(room,/if\(!ready\)\{setPlaying\(false\);setMotionNotice\(true\)\}/);
  assert.match(room,/disabled=\{!actualDemo\|\|\(active&&!floorFrameReady\)\}/);
+});
+
+test("completion-paced drawing coalesces first resize and stale roster cannot finish a receipt",()=>{
+ assert.match(room,/const schedule=\(\)=>\{if\(frame===undefined&&!failed\.current\)frame=requestAnimationFrame/);
+ assert.match(room,/performance\.now\(\)-lastPaintEnd\.current<RENDER_MIN_GAP_MS/);
+ assert.match(room,/lastPaintEnd\.current=performance\.now\(\);drawnWidth/);
+ assert.match(room,/resize\.observe\(canvas\.current\);schedule\(\)/);
+ assert.match(room,/node\.clientWidth!==drawnWidth\|\|node\.clientHeight!==drawnHeight/);
+ assert.match(room,/const stale=showDemoRoster&&!isReplayCurrent\(\)/);
+ assert.match(room,/showDemoRoster:showDemoRoster&&!stale/);
+ assert.match(room,/if\(!stale&&showDemoRoster&&!isReplayCurrent\(\)\)\{node\.style\.visibility="hidden";setMarkers\(\[\]\);onReplayExpired\(\);return\}/);
+ assert.ok(room.indexOf("if(stale)return;")<room.indexOf("onReplayStepComplete(event.id)"));
 });
