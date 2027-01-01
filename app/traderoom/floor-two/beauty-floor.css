@@ -50,3 +50,7 @@
  .bbr-stage{flex:1 1 0;height:auto;min-height:0}
 }
 @media(max-width:720px){.bbr-roles li button{min-height:44px;padding:8px 10px}.bbr-detail{font-size:12px}.bbr-persona-detail{scroll-margin-top:12px}.bbr-scene-focus{font-size:10px}}
+
+/* Digital workspace lockup only. Official marketing artwork is preserved separately. */
+.bbr-brand{gap:11px}.bbr-floor .bbr-logo{width:48px;height:48px;flex:0 0 48px;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0}.bbr-workspace-mark{display:block;width:100%;height:100%;overflow:visible}.bbr-brand strong{font-size:24px;line-height:1.05;letter-spacing:-.02em}.bbr-brand span,.bbr-brand small{font-size:10px;line-height:1.25}.bbr-top{padding-block:10px;min-height:68px}
+@media(max-width:720px){.bbr-brand{gap:8px}.bbr-floor .bbr-logo{width:42px;height:42px;flex-basis:42px}.bbr-brand strong{font-size:18px}.bbr-brand span,.bbr-brand small{font-size:9px}}

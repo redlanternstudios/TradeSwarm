@@ -1,14 +1,20 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
-import Image from "next/image";
 import * as T from "three";
 import {clampZoom,cameraLerp} from "../camera";
 import {assertHealthyRoomFrame} from "../scene-pbr";
 import {zones,zoneById,personas,personaById,personaForZone,resolveFloorHit,type ZoneId,type PersonaId,buildFloorTwoGeometry} from "./geometry";
-import logo from "./brand/beauty-by-red-logo.png";
 import "./beauty-floor.css";
 type Controls={focus:(id:ZoneId|null)=>void;focusPersona:(id:PersonaId)=>void;zoom:(delta:number)=>void;orbit:(delta:number)=>void};
+// Original brand PNG remains unchanged for official Beauty by Red material.
+ // This transparent mark is a digital-workspace design, not a replacement marketing logo.
+function WorkspaceMonogram(){
+ return <svg className="bbr-workspace-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+  <path fill="#f7f2e9" fillRule="evenodd" d="M4 8H18C27 8 32 13 32 20C32 25 29 29 25 31C31 33 34 37 34 43C34 51 28 56 18 56H4V8ZM11 15V28H17C22 28 25 25 25 21C25 17 22 15 17 15H11ZM11 35V49H18C24 49 27 46 27 42C27 38 24 35 18 35H11Z"/>
+  <path fill="#d52248" fillRule="evenodd" d="M36 8H48C57 8 62 14 62 22C62 29 58 34 52 36L63 56H54L44 38H43V56H36V8ZM43 15V31H48C53 31 55 27 55 23C55 18 53 15 48 15H43Z"/>
+ </svg>
+}
 export default function BeautyFloor(){
  const canvasRef=useRef<HTMLCanvasElement>(null);
  const controller=useRef<Controls|null>(null);
@@ -81,7 +87,7 @@ export default function BeautyFloor(){
  const choosePersona=(id:PersonaId)=>{const p=personaById(id);setSelected(p.zone==="shared"?null:p.zone);setSelectedPersona(id);controller.current?.focusPersona(id);revealDetail()};
  const zone=selected?zoneById(selected):null,persona=selectedPersona?personaById(selectedPersona):null;
  return <main className="bbr-floor">
-  <header className="bbr-top"><div className="bbr-brand"><div className="bbr-logo"><Image src={logo} alt="Beauty by Red" unoptimized priority/></div><div><span>BY RED, LLC</span><strong>Beauty by Red</strong><small>Floor Two · Virtual HQ</small></div></div><div className="bbr-topstate"><span className="bbr-chip">PRIVATE · HELD</span><span>WORKSPACE<strong>Draft only</strong></span><span>STORE CONNECTIONS<strong>Not verified</strong></span><span>PUBLIC ACTIONS<strong>Owner approval</strong></span></div></header>
+  <header className="bbr-top"><div className="bbr-brand"><div className="bbr-logo"><WorkspaceMonogram/></div><div><span>BY RED, LLC</span><strong>Beauty by Red</strong><small>Floor Two · Virtual HQ</small></div></div><div className="bbr-topstate"><span className="bbr-chip">PRIVATE · HELD</span><span>WORKSPACE<strong>Draft only</strong></span><span>STORE CONNECTIONS<strong>Not verified</strong></span><span>PUBLIC ACTIONS<strong>Owner approval</strong></span></div></header>
   <div className="bbr-shell"><nav className="bbr-nav" aria-label="Building floors and workspace">
    <span className="bbr-kicker">BY RED, LLC · FLOORS</span>
    <Link href="/traderoom?view=held" prefetch={false}>01 · TradeSwarm</Link>

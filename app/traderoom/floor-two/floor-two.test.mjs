@@ -41,7 +41,7 @@ test("source has independent server gate, no data write, owner-only navigation a
  assert.doesNotMatch(page,/getSession|\.from\(|\.rpc\(|fetch\(/);
  assert.doesNotMatch(ui,/fetch\(|supabase|\/api\//);
  assert.match(ui,/aria-pressed/);assert.match(ui,/3D rendering unavailable/);assert.match(ui,/prefetch=\{false\}/);assert.match(ui,/No verified event feed/);assert.match(ui,/STATIC DESIGN AVATARS/);assert.match(ui,/not active agents/);assert.match(ui,/aria-controls="bbr-persona-detail"/);assert.match(ui,/onClick=\{\(\)=>choosePersona\(p.id\)\}/);assert.match(ui,/aria-live="polite"/);assert.match(ui,/focusPersona\(p.id\)/);assert.match(ui,/resolveFloorHit\(hit.object\)/);
- const css=await readFile(new URL("./beauty-floor.css",import.meta.url),"utf8");assert.match(css,/height:100dvh/);assert.match(css,/overflow:auto/);assert.match(css,/max-width:720px/);
+ const css=await readFile(new URL("./beauty-floor.css",import.meta.url),"utf8");assert.match(css,/height:100dvh/);assert.match(css,/overflow:auto/);assert.match(css,/max-width:720px/);assert.match(css,/\.bbr-floor \.bbr-logo\{width:48px;height:48px;[^}]*background:transparent/);assert.match(ui,/function WorkspaceMonogram\(/);assert.match(ui,/className="bbr-workspace-mark" viewBox="0 0 64 64"/);assert.match(ui,/fill="#f7f2e9"/);assert.match(ui,/fill="#d52248"/);assert.doesNotMatch(ui,/import Image from "next\/image"/);assert.doesNotMatch(ui,/import logo from/);
  const logo=await readFile(new URL("./brand/beauty-by-red-logo.png",import.meta.url));
  const hash=createHash("sha1").update("blob "+logo.length+"\0").update(logo).digest("hex");assert.equal(hash,"e1c54ea64fde6a401b4f45cbe86d8b69452d78d8");
 });
