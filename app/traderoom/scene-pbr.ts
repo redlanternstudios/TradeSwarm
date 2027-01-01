@@ -40,9 +40,30 @@ function screenTexture(kind:"world"|"data"|"risk"|"ledger"|"lab"|"source"|"termi
  for(let i=0;i<4;i++){c.fillStyle="#153b2e";c.fillRect(25,145+i*77,974,62);c.fillStyle="#e8e8e8";c.font="500 29px Arial";c.fillText(lines[i],48,185+i*77);c.fillStyle="#CBA96E";c.textAlign="right";c.fillText("WAIT",970,185+i*77);c.textAlign="left"}
  }
  })}
+// Projection labels and draw counts are not proof of a visible framebuffer.
+export function assertHealthyRoomFrame(gl:WebGLRenderingContext|WebGL2RenderingContext,shaderFailed:boolean,drawCalls:number|null,samplePixels:boolean){
+ if(shaderFailed)throw Error("TradeRoom 3D shader unavailable");
+ if(gl.isContextLost())throw Error("TradeRoom 3D context unavailable");
+ if(drawCalls!==null&&(!Number.isFinite(drawCalls)||drawCalls<1))throw Error("TradeRoom 3D frame unavailable");
+ if(!samplePixels)return;
+ const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+ if(w<2||h<2)throw Error("TradeRoom 3D frame unavailable");
+ const pixel=new Uint8Array(4);let visible=false;
+ for(const y of [.2,.4,.6,.8])for(const x of [.2,.4,.6,.8]){
+  pixel.fill(0);gl.readPixels(Math.min(w-1,Math.floor(w*x)),Math.min(h-1,Math.floor(h*y)),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+  if(pixel[3]>0&&Math.max(pixel[0],pixel[1],pixel[2])>4)visible=true;
+ }
+ if(!visible||gl.isContextLost())throw Error("TradeRoom 3D frame unavailable");
+}
 export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels,roster:readonly RenderAgent[]=agents){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:"high-performance"});
- renderer.setPixelRatio(Math.min(canvas.clientWidth<650?1:1.25,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
+ // r188 reports shader link failures without throwing. Latch any failure before
+ // the portrait and floor draws; never let projected DOM labels imply success.
+ let shaderFailed=false,verifiedFrame=false;
+ renderer.debug.checkShaderErrors=true;
+ renderer.debug.onShaderError=()=>{if(!shaderFailed){canvas.dataset.renderFailure="shader-link";console.error("TradeRoom 3D shader program could not link")}shaderFailed=true};
+ const gl=renderer.getContext();
+ renderer.setPixelRatio(Math.min(canvas.clientWidth<650?1:1.25,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,110),root=new T.Group();scene.add(root);const shell=models?.architecture;canvas.dataset.authoredAssets=shell?"robot-workstation-library-architecture":models?"robot-workstation-library":"procedural-fallback";if(shell)root.add(shell.clone(true));
  const geom=new Map<string,T.BufferGeometry>(),materials=new Set<T.Material>(),textures=new Set<T.Texture>();
  const keep=<M extends T.Material>(m:M)=>{materials.add(m);return m};const tex=(t:T.Texture)=>{textures.add(t);return t};
@@ -199,7 +220,9 @@ export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels,roste
  let lastW=0,lastH=0,currentAngle=0,currentFocus:V=[...architectureLayout.camera.target] as V,currentZoom=1,shadowOnce=true,lastPose="",cameraKey="",cameraStart={angle:0,focus:[...architectureLayout.camera.target] as V,zoom:1};
  function project(p:V):[number,number]{const v=new T.Vector3(...p).project(camera);return [(v.x*.5+.5)*100,(.5-v.y*.5)*100]}
  function render({angle=0,focus,selected,event,progress=0,reduceMotion=false,showDemoRoster=true,zoomScale=1,cameraProgress=1}:RenderArgs):Marker[]{
- const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;camera.aspect=w/h;shadowOnce=true}
+ if(gl.isContextLost()||shaderFailed){canvas.dataset.renderFailure=shaderFailed?"shader-link":"context-lost";throw Error("TradeRoom 3D renderer unavailable")}
+ const w=canvas.clientWidth,h=canvas.clientHeight;if(w<2||h<2){canvas.dataset.renderFailure="viewport-unavailable";throw Error("TradeRoom 3D viewport unavailable")}
+ if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;camera.aspect=w/h;shadowOnce=true;verifiedFrame=false}
  const renderStarted=performance.now();
  const target=focus?roomFocus[focus]:[...architectureLayout.camera.target] as V;const focusAngle=focus==="risk"?.72:focus==="execution"?.40:focus==="equities"?-.25:focus==="crypto"?.25:0;const targetAngle=angle+focusAngle,targetZoom=(focus?.50:1)*clampZoom(zoomScale);const key=[focus||"floor",targetAngle,targetZoom].join(":");
  if(key!==cameraKey){cameraStart={angle:currentAngle,focus:[...currentFocus] as V,zoom:currentZoom};cameraKey=key}
@@ -223,7 +246,12 @@ export function createPbrScene(canvas:HTMLCanvasElement,models?:RoomModels,roste
  }
  canvas.dataset.replayMotion=JSON.stringify(activePoses);canvas.dataset.visibleActorIds=JSON.stringify(bots.filter(b=>b.group.visible).map(b=>b.agent.id));
  const poseKey=[showDemoRoster,event?.destination||event?.choreography?event.id:"static",event?.destination||event?.choreography?progress.toFixed(1):"0"].join(":");renderer.shadowMap.needsUpdate=shadowOnce||lastPose!==poseKey;lastPose=poseKey;shadowOnce=false;
- renderer.render(scene,camera);canvas.dataset.selectedActorId=showDemoRoster&&bots.some(b=>b.agent.id===selected)?selected:"";canvas.dataset.renderer="three-pbr";canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.cpuRenderMs=String(Math.round(performance.now()-renderStarted));canvas.dataset.cameraPosition=camera.position.toArray().map(v=>v.toFixed(5)).join(",");return markers;
+ renderer.render(scene,camera);
+ try{assertHealthyRoomFrame(gl,shaderFailed,renderer.info.render.calls,!verifiedFrame)}catch{
+  canvas.dataset.renderFailure=shaderFailed?"shader-link":gl.isContextLost()?"context-lost":renderer.info.render.calls<1?"no-draws":"blank-frame";
+  throw Error("TradeRoom 3D frame unavailable")
+ }
+ verifiedFrame=true;delete canvas.dataset.renderFailure;canvas.dataset.frameVerified="true";canvas.dataset.selectedActorId=showDemoRoster&&bots.some(b=>b.agent.id===selected)?selected:"";canvas.dataset.renderer="three-pbr";canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.cpuRenderMs=String(Math.round(performance.now()-renderStarted));canvas.dataset.cameraPosition=camera.position.toArray().map(v=>v.toFixed(5)).join(",");return markers;
  }
  return {render,portrait,dispose(){root.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose()}});geom.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose()}};
 }
