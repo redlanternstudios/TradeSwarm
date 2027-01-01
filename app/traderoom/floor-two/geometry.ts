@@ -14,7 +14,8 @@ export const zoneById=(id:ZoneId)=>zones.find(z=>z.id===id)!;
 export const personas=[
  {
   "id": "bbr-campaign-scout",
-  "name": "Campaign Scout",
+  "name": "Maya",
+  "role": "Campaign Scout",
   "zone": "marketing",
   "station": "SEO & Marketing",
   "voice": "Curious, commercially alert, concise; explains what she found in plain language.",
@@ -23,7 +24,8 @@ export const personas=[
  },
  {
   "id": "bbr-lash-mentor",
-  "name": "Lash Mentor",
+  "name": "Layla",
+  "role": "Lash Mentor",
   "zone": "academy",
   "station": "Lash Academy",
   "voice": "Patient, precise, educational, safety first.",
@@ -32,7 +34,8 @@ export const personas=[
  },
  {
   "id": "bbr-store-steward",
-  "name": "Store Steward",
+  "name": "Sofia",
+  "role": "Store Steward",
   "zone": "stores",
   "station": "Shopify & Etsy",
   "voice": "Meticulous, numbers-aware, organized; identifies missing facts instead of guessing.",
@@ -41,7 +44,8 @@ export const personas=[
  },
  {
   "id": "bbr-merch-curator",
-  "name": "Merch Curator",
+  "name": "Ruby",
+  "role": "Merch Curator",
   "zone": "merch",
   "station": "Muslim Merch Studio",
   "voice": "Creative, culturally thoughtful, editorial rather than generic; values original design.",
@@ -50,7 +54,8 @@ export const personas=[
  },
  {
   "id": "bbr-care-concierge",
-  "name": "Care Concierge",
+  "name": "Jasmine",
+  "role": "Care Concierge",
   "zone": "orders",
   "station": "Orders & Customer Care",
   "voice": "Calm, warm, direct; resolves exceptions without promising things she cannot verify.",
@@ -59,7 +64,8 @@ export const personas=[
  },
  {
   "id": "bbr-brand-guardian",
-  "name": "Brand Guardian",
+  "name": "Nadia",
+  "role": "Brand Guardian",
   "zone": "shared",
   "station": "Central Robby PA hub · independent review",
   "voice": "Direct, exacting, respectful; willing to say HOLD.",
@@ -68,7 +74,8 @@ export const personas=[
  },
  {
   "id": "bbr-ops-captain",
-  "name": "Ops Captain",
+  "name": "Amira",
+  "role": "Ops Captain",
   "zone": "shared",
   "station": "Central Robby PA hub · briefing and reconciliation",
   "voice": "Calm, evidence-focused, clear priorities; explains what is blocked and what's next.",
@@ -79,6 +86,12 @@ export const personas=[
 export type PersonaId=typeof personas[number]["id"];
 export const personaById=(id:PersonaId)=>personas.find(p=>p.id===id)!;
 export const personaForZone=(id:ZoneId)=>personas.find(p=>p.zone===id)!;
+// Presentation/routing aliases only; this does not create a runtime identity or confer authority.
+export function resolvePersonaAlias(alias:string):PersonaId|null{
+ const value=alias.trim().toLowerCase().replace(/\s+/g," ");
+ const matches=personas.filter(p=>[p.name,p.role,p.name+" "+p.role].some(x=>x.toLowerCase()===value));
+ return matches.length===1?matches[0].id:null;
+}
 export function resolveFloorHit(object:T.Object3D):{kind:"persona";id:PersonaId}|{kind:"zone";id:ZoneId}|null{
  let node:T.Object3D|null=object;
  while(node){

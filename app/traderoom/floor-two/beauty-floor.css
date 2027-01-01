@@ -58,3 +58,5 @@
 .bbr-workspace-label span,.bbr-workspace-label small{font-size:10px;line-height:1.35;color:#c8bdc0}
 .bbr-top{padding-block:6px;min-height:96px}
 @media(max-width:720px){.bbr-brand{gap:9px}.bbr-floor .bbr-logo{width:72px;height:68px;flex-basis:72px}.bbr-workspace-label strong{font-size:17px}.bbr-workspace-label span,.bbr-workspace-label small{font-size:9px}.bbr-top{min-height:78px}}
+
+.bbr-station{display:block;color:#c8bec0;font-weight:400;font-size:11px;margin-top:2px}.bbr-scene-focus strong{font-weight:700}.bbr-scene-focus span{font-size:10px;color:#e5c5cb}

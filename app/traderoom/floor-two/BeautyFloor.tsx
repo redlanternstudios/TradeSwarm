@@ -93,7 +93,7 @@ export default function BeautyFloor(){
   <section className="bbr-main"><div className="bbr-heading"><div><span className="bbr-kicker">BEAUTY BY RED · PRIVATE CONCEPT</span><h1>Floor Two</h1><p>Five workspaces · Private design floor · Operations held</p></div><button className="bbr-reset" onClick={()=>choose(null)}>Reset view</button></div>
    <div className="bbr-stage"><canvas ref={canvasRef} aria-hidden="true" className={graphics==="unavailable"?"bbr-hidden":""}/>
     {graphics!=="verified"&&<div className="bbr-graphics" role="status">{graphics==="loading"?"Preparing 3D view…":"3D rendering unavailable. Workspace controls remain available."}</div>}
-    <div className="bbr-scene-label">STATIC DESIGN AVATARS · NO LIVE EVENTS</div>{persona&&<div className="bbr-scene-focus" aria-hidden="true">{persona.name} · Held</div>}
+    <div className="bbr-scene-label">STATIC DESIGN AVATARS · NO LIVE EVENTS</div>{persona&&<div className="bbr-scene-focus" aria-hidden="true"><strong>{persona.name}</strong><span> · {persona.role} · Held</span></div>}
     <div className="bbr-controls" aria-label="Camera controls"><button disabled={graphics!=="verified"} aria-label="Orbit left" onClick={()=>controller.current?.orbit(-.28)}>↶</button><button disabled={graphics!=="verified"} aria-label="Orbit right" onClick={()=>controller.current?.orbit(.28)}>↷</button><button disabled={graphics!=="verified"} aria-label="Zoom out" onClick={()=>controller.current?.zoom(-.15)}>−</button><button disabled={graphics!=="verified"} aria-label="Zoom in" onClick={()=>controller.current?.zoom(.15)}>+</button></div>
    </div>
    <div className="bbr-zone-grid" aria-label="Choose a workspace">{zones.map((z,i)=><button type="button" key={z.id} aria-pressed={selected===z.id} onClick={()=>choose(z.id)}><span>0{i+1}</span>{z.name}<small>Held · concept only</small></button>)}</div>
@@ -102,12 +102,12 @@ export default function BeautyFloor(){
    <span className="bbr-kicker">ROBBY PA / AI OPS</span>
    <div id="bbr-persona-detail" ref={detailRef} className="bbr-persona-detail" aria-live="polite">
     <h2>{persona?persona.name:zone?zone.name:"Homira’s operations floor"}</h2>
-    {persona?<><p className="bbr-persona">{persona.station}</p><span className="bbr-held-pill">HELD · FICTIONAL DESIGN PERSONA</span>
+    {persona?<><p className="bbr-persona">{persona.role}<small className="bbr-station">{persona.station}</small></p><span className="bbr-held-pill">HELD · FICTIONAL DESIGN PERSONA</span>
      <dl className="bbr-detail"><dt>Personality</dt><dd>{persona.voice}</dd><dt>Intended work &amp; evidence</dt><dd>{persona.purpose}</dd><dt>Authority boundary</dt><dd>{persona.boundary}</dd><dt>Current state</dt><dd>Activity unavailable. No assigned work or verified receipt.</dd><dt>Next action</dt><dd>Await a validated tenant event feed and owner-approved assignment scope. No execution.</dd></dl>
     </>:<p>Select a workspace or design persona to inspect its intended capabilities.</p>}
    </div>
    <h3>Design roster · all held</h3>
-   <ul className="bbr-roles">{personas.map(p=><li key={p.id}><button type="button" aria-pressed={selectedPersona===p.id} aria-controls="bbr-persona-detail" onClick={()=>choosePersona(p.id)}><span className="bbr-role-label">{p.name}<small>{p.station}</small></span><span className="bbr-role-state">Held</span></button></li>)}</ul>
+   <ul className="bbr-roles">{personas.map(p=><li key={p.id}><button type="button" aria-pressed={selectedPersona===p.id} aria-controls="bbr-persona-detail" aria-label={p.name+" — "+p.role+" — Held"} onClick={()=>choosePersona(p.id)}><span className="bbr-role-label">{p.name}<small>{p.role}</small></span><span className="bbr-role-state">Held</span></button></li>)}</ul>
    <p>Robby PA · shared coordination hub, not connected.</p><hr/>
    <h3>Current activity</h3><p className="bbr-state">Unavailable</p><p>No verified event feed or team assignments. Visible avatars are static design studies, not active agents.</p><hr/>
    <h3>Public output</h3><p className="bbr-state">Owner approval required</p><p>No publishing, fulfillment, customer records, or payments available.</p>
