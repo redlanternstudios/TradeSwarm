@@ -51,6 +51,10 @@
 }
 @media(max-width:720px){.bbr-roles li button{min-height:44px;padding:8px 10px}.bbr-detail{font-size:12px}.bbr-persona-detail{scroll-margin-top:12px}.bbr-scene-focus{font-size:10px}}
 
-/* Digital workspace lockup only. Official marketing artwork is preserved separately. */
-.bbr-brand{gap:11px}.bbr-floor .bbr-logo{width:48px;height:48px;flex:0 0 48px;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0}.bbr-workspace-mark{display:block;width:100%;height:100%;overflow:visible}.bbr-brand strong{font-size:24px;line-height:1.05;letter-spacing:-.02em}.bbr-brand span,.bbr-brand small{font-size:10px;line-height:1.25}.bbr-top{padding-block:10px;min-height:68px}
-@media(max-width:720px){.bbr-brand{gap:8px}.bbr-floor .bbr-logo{width:42px;height:42px;flex-basis:42px}.bbr-brand strong{font-size:18px}.bbr-brand span,.bbr-brand small{font-size:9px}}
+/* Workspace-specific rose/cherry mark. Official commercial artwork stays separate. */
+.bbr-brand{gap:13px}.bbr-floor .bbr-logo{width:92px;height:86px;flex:0 0 92px;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0}
+.bbr-floor .bbr-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.bbr-workspace-label strong{font-size:20px;line-height:1.10;letter-spacing:-.025em;text-transform:none}
+.bbr-workspace-label span,.bbr-workspace-label small{font-size:10px;line-height:1.35;color:#c8bdc0}
+.bbr-top{padding-block:6px;min-height:96px}
+@media(max-width:720px){.bbr-brand{gap:9px}.bbr-floor .bbr-logo{width:72px;height:68px;flex-basis:72px}.bbr-workspace-label strong{font-size:17px}.bbr-workspace-label span,.bbr-workspace-label small{font-size:9px}.bbr-top{min-height:78px}}
