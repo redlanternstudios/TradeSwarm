@@ -10,7 +10,86 @@ export const zones=[
 ] as const;
 export type ZoneId=typeof zones[number]["id"];
 export const zoneById=(id:ZoneId)=>zones.find(z=>z.id===id)!;
-export const personas=[{name:"Campaign Scout",zone:"marketing",purpose:"Content and trend research"},{name:"Lash Mentor",zone:"academy",purpose:"Course resource planning"},{name:"Store Steward",zone:"stores",purpose:"Storefront draft planning"},{name:"Merch Curator",zone:"merch",purpose:"Merchandise concept review"},{name:"Care Concierge",zone:"orders",purpose:"Customer-care workflow planning"},{name:"Brand Guardian",zone:"shared",purpose:"Independent brand compliance"},{name:"Ops Captain",zone:"shared",purpose:"Operations brief and reconciliation"}] as const;
+// Role contract pinned to the approved design roster; no runtime authority is granted here.
+export const personas=[
+ {
+  "id": "bbr-campaign-scout",
+  "name": "Campaign Scout",
+  "zone": "marketing",
+  "station": "SEO & Marketing",
+  "voice": "Curious, commercially alert, concise; explains what she found in plain language.",
+  "purpose": "Research evidence, benchmark context, original campaign briefs, draft calendar.",
+  "boundary": "No copying competitors, posting, emails, audience upload or ad spend."
+ },
+ {
+  "id": "bbr-lash-mentor",
+  "name": "Lash Mentor",
+  "zone": "academy",
+  "station": "Lash Academy",
+  "voice": "Patient, precise, educational, safety first.",
+  "purpose": "Approved course fact manifest, kit checklist, editable education/ebook drafts, policy/claims flags.",
+  "boundary": "No fabricated qualifications, state license claims, practice advice beyond verified approved materials, or enrollments."
+ },
+ {
+  "id": "bbr-store-steward",
+  "name": "Store Steward",
+  "zone": "stores",
+  "station": "Shopify & Etsy",
+  "voice": "Meticulous, numbers-aware, organized; identifies missing facts instead of guessing.",
+  "purpose": "Canonical SKU/listing drafts, inventory/freshness/cost exceptions, channel-specific fee and margin evidence.",
+  "boundary": "Cannot publish prices, purchase stock, change payment settings or accept orders."
+ },
+ {
+  "id": "bbr-merch-curator",
+  "name": "Merch Curator",
+  "zone": "merch",
+  "station": "Muslim Merch Studio",
+  "voice": "Creative, culturally thoughtful, editorial rather than generic; values original design.",
+  "purpose": "Original concepts, rights/provenance, design brief, POD/supplier comparison, product fit/margin proposal.",
+  "boundary": "Never misappropriate religious iconography, private images or IP, make unapproved supplier orders or claim licensed assets without proof."
+ },
+ {
+  "id": "bbr-care-concierge",
+  "name": "Care Concierge",
+  "zone": "orders",
+  "station": "Orders & Customer Care",
+  "voice": "Calm, warm, direct; resolves exceptions without promising things she cannot verify.",
+  "purpose": "Authenticated order status, delivery/document checks, support reply drafts and escalation.",
+  "boundary": "No customer messaging, refunds, order modification or access outside tenant."
+ },
+ {
+  "id": "bbr-brand-guardian",
+  "name": "Brand Guardian",
+  "zone": "shared",
+  "station": "Central Robby PA hub · independent review",
+  "voice": "Direct, exacting, respectful; willing to say HOLD.",
+  "purpose": "Independent BBR/SightEngine facts-and-design lint, consent/rights checks, exact approval integrity, stop decisions.",
+  "boundary": "Cannot approve her own draft, publish, bypass owner approval, or override a financial/privacy hold."
+ },
+ {
+  "id": "bbr-ops-captain",
+  "name": "Ops Captain",
+  "zone": "shared",
+  "station": "Central Robby PA hub · briefing and reconciliation",
+  "voice": "Calm, evidence-focused, clear priorities; explains what is blocked and what's next.",
+  "purpose": "Deduplicated daily five-line brief, reconciliation exceptions, queue health, handoffs and current source timestamps.",
+  "boundary": "Cannot move money, authorize spending or synthesize an event."
+ }
+] as const;
+export type PersonaId=typeof personas[number]["id"];
+export const personaById=(id:PersonaId)=>personas.find(p=>p.id===id)!;
+export const personaForZone=(id:ZoneId)=>personas.find(p=>p.zone===id)!;
+export function resolveFloorHit(object:T.Object3D):{kind:"persona";id:PersonaId}|{kind:"zone";id:ZoneId}|null{
+ let node:T.Object3D|null=object;
+ while(node){
+  const persona=personas.find(p=>p.id===node?.userData.designPersonaId);
+  if(persona)return {kind:"persona",id:persona.id};
+  const zone=zones.find(z=>z.id===node?.userData.zone);
+  if(zone)return {kind:"zone",id:zone.id};
+  node=node.parent;
+ }
+ return null;
+}
 export function buildFloorTwoGeometry(){
  const root=new T.Group();root.name="By Red, LLC · Beauty by Red Floor Two";
  const textures:T.Texture[]=[]; const extraMaterials:T.Material[]=[]; const cache=new Map<string,T.BufferGeometry>();
@@ -69,7 +148,7 @@ export function buildFloorTwoGeometry(){
   box(parent,x,y,z,w+.13,h+.12,.13,"brass");box(parent,x,y,z+.08,w,h,.08,"black");
   const t=texture(1024,256,c=>{
    c.fillStyle="#171315";c.fillRect(0,0,1024,256);c.strokeStyle="#cbad76";c.lineWidth=6;c.strokeRect(10,10,1004,236);
-   c.textAlign="center";c.textBaseline="middle";c.fillStyle="#f8e8d4";c.font="bold 74px Georgia";c.fillText(label,512,subtitle?103:130,958);
+   c.textAlign="center";c.textBaseline="middle";c.fillStyle="#f8e8d4";c.font="bold 86px Georgia";c.fillText(label,512,subtitle?103:130,958);
    if(subtitle){c.font="bold 36px Arial";c.fillStyle="#dab982";c.fillText(subtitle,512,187,920)}
   });if(t){const m=new T.MeshBasicMaterial({map:t});extraMaterials.push(m);const labelMesh=new T.Mesh(new T.PlaneGeometry(w-.035,h-.035),m);cache.set("sign:"+cache.size,labelMesh.geometry);labelMesh.position.set(x,y,z+.135);parent.add(labelMesh)}
  }
@@ -123,7 +202,7 @@ export function buildFloorTwoGeometry(){
  // Static professional avatar studies: all women, mixed hijab and non-hijab.
  // These never represent authenticated staff, live duties, or fabricated events.
  function idleAvatar(parent:T.Group,x:number,z:number,variant:number){
-  const g=new T.Group();g.name="Static design avatar";g.userData.presentationOnly=true;g.userData.designPersona=personas[variant].name;g.position.set(x,.075,z);g.rotation.y=(variant%3-1)*.38;parent.add(g);
+  const g=new T.Group();g.name="Static design avatar";g.userData.presentationOnly=true;g.userData.designPersona=personas[variant].name;g.userData.designPersonaId=personas[variant].id;g.position.set(x,.075,z);g.rotation.y=(variant%3-1)*.38;parent.add(g);
   const skin:Mat=(["skinWarm","skinDeep","skinLight"] as const)[variant%3];const hijab=variant===0||variant===3||variant===5;
   g.userData.visualHeadCovering=hijab?"hijab":"uncovered";
   const garment:Mat=variant%4===2?"dark":"black";const scarf:Mat=variant%2?"scarf":"black";
@@ -161,7 +240,7 @@ export function buildFloorTwoGeometry(){
   box(group,0,height-.17,back+.08,w,.27,.30,"marble");
   box(group,0,height-.35,back+.27,w-.18,.037,.055,"glow");
   for(const s of [-1,1]){box(group,s*(w/2-.10),height/2,back+.29,.23,height,.56,"cream");box(group,s*(w/2-.10),height/2,back+.59,.043,height-.12,.035,"glow")}
-  sign(group,name,0,height-.58,back+.48,w-.54,.47);
+  sign(group,name,0,height-.60,back+.48,w-.38,.60);
   for(const s of [-1,1]){box(group,s*(w/2-.1),.35,0,.14,.57,d,"cream");box(group,s*(w/2-.1),.65,0,.20,.08,d,"marble");box(group,s*(w/2-.1),.575,0,.035,.037,d-.12,"glow")}
  }
  // Sculpted floor profile around a common open center. Architectural tiers carry
@@ -172,7 +251,7 @@ export function buildFloorTwoGeometry(){
  curve(backWall,3.75,Math.PI*1.12,Math.PI*1.88,3.55,.12,.40,"marble");
  curve(backWall,3.49,Math.PI*1.13,Math.PI*1.87,3.35,.055,.07,"glow");
  // Crown panel is visually higher than the academy fascia, toward the back.
- sign(root,"BEAUTY BY RED",0,3.77,-6.03,4.20,.66,"FLOOR TWO");
+ sign(root,"BEAUTY BY RED",0,3.77,-6.03,4.50,.77,"FLOOR TWO");
  const hitGroups=new Map<ZoneId,T.Group>();
  for(const zone of zones){
   const group=new T.Group();group.name=zone.name;group.userData.zone=zone.id;
@@ -213,7 +292,7 @@ export function buildFloorTwoGeometry(){
  curve(hub,2.50,Math.PI*1.01,Math.PI*1.99,.02,1.27,.19,"black");
  curve(hub,2.56,Math.PI*1.01,Math.PI*1.99,1.29,.10,.32,"marble");
  curve(hub,2.30,Math.PI*1.02,Math.PI*1.98,.22,.055,.075,"glow");
- sign(hub,"ROBBY PA",0,1.42,-2.25,2.59,.49);
+ sign(hub,"ROBBY PA",0,1.42,-2.25,2.80,.60);
  cylinder(hub,0,.38,0,.94,.58,"black");cylinder(hub,0,.67,0,1.20,.11,"brass");cylinder(hub,0,.75,0,1.17,.085,"black");bouquet(hub,0,.80,0);
  for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;chair(hub,Math.sin(a)*1.61,Math.cos(a)*1.61,a+Math.PI)}
  idleAvatar(hub,-1.64,.28,5);idleAvatar(hub,1.68,.28,6);
@@ -227,11 +306,11 @@ export function buildFloorTwoGeometry(){
   const collect=(n:T.Object3D)=>{if(n!==group&&reserve(n))return;if(n instanceof T.Mesh&&!Array.isArray(n.material)){const list=sets.get(n.material)||[];list.push(n);sets.set(n.material,list)}for(const child of n.children)collect(child)};collect(group);
   for(const [material,meshes] of sets){if(meshes.length<2)continue;const geoms=meshes.map(m=>{const original=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();original.applyMatrix4(inv.clone().multiply(m.matrixWorld));return original});const merged=mergeGeometries(geoms,false);geoms.forEach(x=>x.dispose());if(!merged)continue;cache.set("batch:"+cache.size,merged);const mesh=new T.Mesh(merged,material);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);meshes.forEach(m=>m.removeFromParent())}
  };
- const avatars:T.Group[]=[];root.traverse(n=>{if(n instanceof T.Group&&n.userData.presentationOnly)avatars.push(n)});
+ const avatarGroups=new Map<PersonaId,T.Group>();const avatars:T.Group[]=[];root.traverse(n=>{if(n instanceof T.Group&&n.userData.presentationOnly){avatars.push(n);avatarGroups.set(n.userData.designPersonaId,n)}});
  for(const avatar of avatars)batch(avatar,()=>false);
  for(const group of hitGroups.values())batch(group,n=>Boolean(n.userData.presentationOnly));
  batch(hub,n=>Boolean(n.userData.presentationOnly));
  batch(root,n=>n===hub||Boolean(n.userData.zone));
  const dispose=()=>{cache.forEach(g=>g.dispose());Object.values(materials).forEach(m=>m.dispose());extraMaterials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose())};
- return {root,hitGroups,dispose};
+ return {root,hitGroups,avatarGroups,dispose};
 }

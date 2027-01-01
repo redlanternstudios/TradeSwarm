@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {Mesh,Box3,Vector3} from "three";
-import {zones,personas,buildFloorTwoGeometry} from "./geometry.ts";
+import {zones,personas,personaById,personaForZone,resolveFloorHit,buildFloorTwoGeometry} from "./geometry.ts";
 import {ownerPreviewDecision,ownerPreviewMode,ownerPreviewPath} from "../../../lib/supabase/owner-preview.ts";
 const id="00000000-0000-4000-8000-000000000001";
 const ref="fictionaltestproject";
@@ -30,14 +30,18 @@ test("five unique 3D zone groups, bounded geometry, static design avatars only",
  }
  assert.equal(floor.root.children.filter(n=>n.name.includes("hub")).length,1);
  assert.equal(floor.root.children.filter(n=>n.userData.zone).length,5);
- let staticAvatars=0,hijabi=0,meshCount=0;floor.root.traverse(n=>{if(n instanceof Mesh)meshCount++;if(n.userData.presentationOnly){assert.equal(n.name,"Static design avatar");staticAvatars++;if(n.userData.visualHeadCovering==="hijab")hijabi++}});assert.equal(staticAvatars,7);assert.deepEqual(personas.map(p=>p.name),["Campaign Scout","Lash Mentor","Store Steward","Merch Curator","Care Concierge","Brand Guardian","Ops Captain"]);assert.equal(hijabi,3);assert.ok(meshCount<160,"static architecture must be batched for render");floor.dispose();
+ let staticAvatars=0,hijabi=0,meshCount=0;floor.root.traverse(n=>{if(n instanceof Mesh)meshCount++;if(n.userData.presentationOnly){assert.equal(n.name,"Static design avatar");staticAvatars++;if(n.userData.visualHeadCovering==="hijab")hijabi++}});assert.equal(staticAvatars,7);assert.deepEqual(personas.map(p=>p.name),["Campaign Scout","Lash Mentor","Store Steward","Merch Curator","Care Concierge","Brand Guardian","Ops Captain"]);assert.equal(hijabi,3);assert.ok(meshCount<160,"static architecture must be batched for render");assert.equal(new Set(personas.map(p=>p.id)).size,7);assert.equal(floor.avatarGroups.size,7);
+ for(const p of personas){const avatar=floor.avatarGroups.get(p.id);assert.equal(avatar.userData.designPersonaId,p.id);assert.deepEqual(resolveFloorHit(avatar.children.find(n=>n instanceof Mesh)),{kind:"persona",id:p.id});assert.equal(personaById(p.id),p);assert.ok(p.voice&&p.boundary&&p.purpose);if(p.zone!=="shared")assert.equal(personaForZone(p.zone),p)}
+ for(const z of zones){const group=floor.hitGroups.get(z.id);assert.deepEqual(resolveFloorHit(group.children.find(n=>n instanceof Mesh)),{kind:"zone",id:z.id})}
+ assert.equal(resolveFloorHit(floor.root),null);floor.dispose();
 });
 test("source has independent server gate, no data write, owner-only navigation and accessible fallback",async()=>{
  const page=await readFile(new URL("./page.tsx",import.meta.url),"utf8"),ui=await readFile(new URL("./BeautyFloor.tsx",import.meta.url),"utf8");
  assert.match(page,/mode.kind!=="owner"/);assert.match(page,/supabase.auth.getUser\(\)/);assert.match(page,/isExactPreviewOwner\(mode,data.user\)/);
  assert.doesNotMatch(page,/getSession|\.from\(|\.rpc\(|fetch\(/);
  assert.doesNotMatch(ui,/fetch\(|supabase|\/api\//);
- assert.match(ui,/aria-pressed/);assert.match(ui,/3D rendering unavailable/);assert.match(ui,/prefetch=\{false\}/);assert.match(ui,/No verified event feed/);assert.match(ui,/STATIC DESIGN AVATARS/);assert.match(ui,/not active agents/);
+ assert.match(ui,/aria-pressed/);assert.match(ui,/3D rendering unavailable/);assert.match(ui,/prefetch=\{false\}/);assert.match(ui,/No verified event feed/);assert.match(ui,/STATIC DESIGN AVATARS/);assert.match(ui,/not active agents/);assert.match(ui,/aria-controls="bbr-persona-detail"/);assert.match(ui,/onClick=\{\(\)=>choosePersona\(p.id\)\}/);assert.match(ui,/aria-live="polite"/);assert.match(ui,/focusPersona\(p.id\)/);assert.match(ui,/resolveFloorHit\(hit.object\)/);
+ const css=await readFile(new URL("./beauty-floor.css",import.meta.url),"utf8");assert.match(css,/height:100dvh/);assert.match(css,/overflow:auto/);assert.match(css,/max-width:720px/);
  const logo=await readFile(new URL("./brand/beauty-by-red-logo.png",import.meta.url));
  const hash=createHash("sha1").update("blob "+logo.length+"\0").update(logo).digest("hex");assert.equal(hash,"e1c54ea64fde6a401b4f45cbe86d8b69452d78d8");
 });
