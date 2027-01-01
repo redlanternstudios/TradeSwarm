@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {createHash} from "node:crypto";
+import {Mesh,Box3,Vector3} from "three";
+import {zones,buildFloorTwoGeometry} from "./geometry.ts";
+import {ownerPreviewDecision,ownerPreviewMode,ownerPreviewPath} from "../../../lib/supabase/owner-preview.ts";
+const id="00000000-0000-4000-8000-000000000001";
+const ref="fictionaltestproject";
+const mode=ownerPreviewMode({TRADEROOM_OWNER_PREVIEW:"true",NEXT_PUBLIC_TRADEROOM_OWNER_PREVIEW:"true",VERCEL_ENV:"preview",TRADEROOM_OWNER_USER_ID:id,TRADEROOM_OWNER_PREVIEW_PROJECT_REF:ref,NEXT_PUBLIC_SUPABASE_URL:"https://"+ref+".supabase.co",NEXT_PUBLIC_SUPABASE_ANON_KEY:"sb_publishable_fixture-only"});
+const owner={id,email_confirmed_at:"2026-12-31T00:00:00Z",app_metadata:{traderoom_preview_role:"owner"}};
+const route="/traderoom/floor-two";
+const verify=(user,error=null)=>async()=>({user,error});
+test("Floor Two is exact verified owner GET/HEAD only",async()=>{
+ assert.equal(mode.kind,"owner");
+ assert.equal(ownerPreviewPath(route),"read");
+ for(const method of ["GET","HEAD"])assert.deepEqual(await ownerPreviewDecision(mode,route,method,verify(owner)),{kind:"next"});
+ for(const method of ["POST","PATCH","DELETE","OPTIONS"])assert.deepEqual(await ownerPreviewDecision(mode,route,method,verify(owner)),{kind:"deny",status:405});
+ assert.deepEqual(await ownerPreviewDecision(mode,route,"GET",verify(null)),{kind:"redirect",to:"/auth/login"});
+ for(const user of [{...owner,id:"00000000-0000-4000-8000-000000000002"},{...owner,app_metadata:{},user_metadata:owner.app_metadata},{...owner,is_anonymous:true},{...owner,email_confirmed_at:null}])assert.deepEqual(await ownerPreviewDecision(mode,route,"GET",verify(user)),{kind:"deny",status:403});
+ assert.deepEqual(await ownerPreviewDecision(mode,route,"GET",verify(owner,Error("fixture"))),{kind:"deny",status:403});
+ assert.deepEqual(await ownerPreviewDecision({kind:"held"},route,"GET",()=>{throw Error("must not call")}),{kind:"deny",status:503});
+ for(const path of [route+"/",route+"/stores",route+"/../floor",route+".png","/api/traderoom/floor-two","/traderoom//floor-two"])assert.equal(ownerPreviewPath(path),"deny");
+});
+test("five unique 3D zone groups, bounded geometry, no phantom agent or live work",()=>{
+ assert.deepEqual(zones.map(zone=>zone.id),["marketing","academy","stores","merch","orders"]);
+ const floor=buildFloorTwoGeometry();assert.equal(floor.hitGroups.size,5);floor.root.updateMatrixWorld(true);
+ for(const z of zones){const group=floor.hitGroups.get(z.id);assert.equal(group.userData.zone,z.id);let count=0;group.traverse(n=>{if(n instanceof Mesh)count++});assert.ok(count>6);
+  const box=new Box3().setFromObject(group),size=box.getSize(new Vector3());assert.ok(size.x>2&&size.y>1&&size.z>2);
+ }
+ assert.equal(floor.root.children.filter(n=>n.name.includes("hub")).length,1);
+ assert.equal(floor.root.children.filter(n=>n.userData.zone).length,5);floor.dispose();
+});
+test("source has independent server gate, no data write, owner-only navigation and accessible fallback",async()=>{
+ const page=await readFile(new URL("./page.tsx",import.meta.url),"utf8"),ui=await readFile(new URL("./BeautyFloor.tsx",import.meta.url),"utf8");
+ assert.match(page,/mode.kind!=="owner"/);assert.match(page,/supabase.auth.getUser\(\)/);assert.match(page,/isExactPreviewOwner\(mode,data.user\)/);
+ assert.doesNotMatch(page,/getSession|\.from\(|\.rpc\(|fetch\(/);
+ assert.doesNotMatch(ui,/fetch\(|supabase|\/api\//);
+ assert.match(ui,/aria-pressed/);assert.match(ui,/3D rendering unavailable/);assert.match(ui,/prefetch=\{false\}/);assert.match(ui,/No verified event feed/);
+ const logo=await readFile(new URL("./brand/beauty-by-red-logo.png",import.meta.url));
+ const hash=createHash("sha1").update("blob "+logo.length+"\0").update(logo).digest("hex");assert.equal(hash,"e1c54ea64fde6a401b4f45cbe86d8b69452d78d8");
+});

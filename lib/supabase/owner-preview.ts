@@ -44,7 +44,7 @@ export function ownerPreviewPath(path:string):PathKind {
   if(path==='/auth/login')return 'login'
   if(path==='/')return 'root'
   if(path==='/api/traderoom/demo-replay')return 'demo'
-  if(path==='/traderoom'||/^\/traderoom\/(?:floor|desks|research|decisions|ledger|lab|receipts|ops)$/.test(path)||
+  if(path==='/traderoom'||path==='/traderoom/floor-two'||/^\/traderoom\/(?:floor|desks|research|decisions|ledger|lab|receipts|ops)$/.test(path)||
      /^\/traderoom\/desks\/(?:equities|options|crypto|intelligence|risk|execution|lab|reconciliation|swarm)(?:\/[a-z0-9-]+)?$/.test(path)||
      /^\/traderoom\/receipts\/FIXTURE-R-[0-9]{3}$/.test(path))return 'read'
   return 'deny'

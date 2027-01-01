@@ -22,5 +22,5 @@ export default async function Page({params,searchParams}:{params:Promise<{segmen
  }
  const q=await searchParams;
  const bookmark=parseReplayBookmark(q.at,q.view);
- return <TradeRoom key={segments.join("/")+"/"+bookmark.view+"/"+bookmark.cursor} segments={segments} bookmark={bookmark}/>;
+ return <TradeRoom key={segments.join("/")+"/"+bookmark.view+"/"+bookmark.cursor} segments={segments} bookmark={bookmark} ownerFloorSelector={mode.kind==="owner"}/>;
 }
